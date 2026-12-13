@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { MapConfig } from '../../../../data/mapsData';
 import type { Point } from '../../../../utils/geometry';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '../../../atoms/Tooltip';
 import type { EvaluatedPoi, FlightPath } from './types';
 
 interface TacticalMapCanvasProps {
@@ -190,29 +196,37 @@ export function TacticalMapCanvas({
           </svg>
         )}
 
-        {evaluatedPois.map((poi) => {
-          const isPicked = pickedPoiId === poi.id;
-          return (
-            <button
-              key={poi.id}
-              type="button"
-              aria-pressed={poi.isDesired}
-              onClick={() => onTogglePoi(poi.id)}
-              style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
-                isPicked
-                  ? 'bg-red-600 text-white border-white scale-125 z-40 ring-4 ring-red-500/50 animate-pulse'
-                  : poi.isCandidate
-                  ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:bg-neutral-800 hover:text-emerald-200 hover:border-emerald-300 hover:z-30 z-20'
-                  : poi.isDesired && !poi.isReachable
-                  ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 hover:opacity-80 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
-                  : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
-              }`}
-            >
-              {poi.name}
-            </button>
-          );
-        })}
+        <TooltipProvider delayDuration={150}>
+          {evaluatedPois.map((poi) => {
+            const isPicked = pickedPoiId === poi.id;
+            return (
+              <Tooltip key={poi.id} open={isDrawing ? false : undefined}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-pressed={poi.isDesired}
+                    onClick={() => onTogglePoi(poi.id)}
+                    style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
+                      isPicked
+                        ? 'bg-red-600 text-white border-white scale-125 z-40 ring-4 ring-red-500/50 animate-pulse'
+                        : poi.isCandidate
+                        ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:bg-neutral-800 hover:text-emerald-200 hover:border-emerald-300 hover:z-30 z-20'
+                        : poi.isDesired && !poi.isReachable
+                        ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 hover:opacity-80 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
+                        : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
+                    }`}
+                  >
+                    {poi.name}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>
+                  {poi.isDesired ? '클릭하여 비활성화' : '클릭하여 활성화'}
+                </TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </TooltipProvider>
 
         {copiedCoordToast && (
           <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-neutral-950/90 border border-amber-500/60 text-xs font-mono text-amber-300 pointer-events-none shadow-lg">
