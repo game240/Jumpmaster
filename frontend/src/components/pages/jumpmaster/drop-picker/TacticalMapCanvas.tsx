@@ -199,14 +199,14 @@ export function TacticalMapCanvas({
               aria-pressed={poi.isDesired}
               onClick={() => onTogglePoi(poi.id)}
               style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
+              className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
                 isPicked
-                  ? 'bg-red-600 text-white border-white scale-125 z-30 ring-4 ring-red-500/50 animate-pulse'
+                  ? 'bg-red-600 text-white border-white scale-125 z-40 ring-4 ring-red-500/50 animate-pulse'
                   : poi.isCandidate
-                  ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:scale-110 z-20'
+                  ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:bg-neutral-800 hover:text-emerald-200 hover:border-emerald-300 hover:z-30 z-20'
                   : poi.isDesired && !poi.isReachable
-                  ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 z-10'
-                  : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 z-10'
+                  ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 hover:opacity-80 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
+                  : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
               }`}
             >
               {poi.name}
