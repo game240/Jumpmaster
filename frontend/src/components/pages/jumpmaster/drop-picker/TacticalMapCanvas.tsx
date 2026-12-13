@@ -1,0 +1,225 @@
+import React, { useEffect, useRef, useState } from 'react';
+import type { MapConfig } from '../../../../data/mapsData';
+import type { Point } from '../../../../utils/geometry';
+import type { EvaluatedPoi, FlightPath } from './types';
+
+interface TacticalMapCanvasProps {
+  mapConfig: MapConfig;
+  evaluatedPois: EvaluatedPoi[];
+  flightPath: FlightPath | null;
+  maxGlideRadius: number;
+  pickedPoiId: string | null;
+  onStartFlightPath: (start: Point) => void;
+  onUpdateFlightPath: (end: Point) => void;
+  onTogglePoi: (poiId: string) => void;
+}
+
+const GRID_TICKS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+
+export function TacticalMapCanvas({
+  mapConfig,
+  evaluatedPois,
+  flightPath,
+  maxGlideRadius,
+  pickedPoiId,
+  onStartFlightPath,
+  onUpdateFlightPath,
+  onTogglePoi,
+}: TacticalMapCanvasProps) {
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [imageMissing, setImageMissing] = useState(false);
+  const [copiedCoordToast, setCopiedCoordToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    setImageMissing(false);
+  }, [mapConfig.imageUrl]);
+
+  useEffect(() => {
+    if (!copiedCoordToast) return;
+    const timer = window.setTimeout(() => setCopiedCoordToast(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [copiedCoordToast]);
+
+  const getRelativeCoords = (e: React.PointerEvent): Point | null => {
+    if (!mapContainerRef.current) return null;
+    const rect = mapContainerRef.current.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
+
+    const x = Number(
+      Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)).toFixed(1)
+    );
+    const y = Number(
+      Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)).toFixed(1)
+    );
+    return { x, y };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const pt = getRelativeCoords(e);
+    if (!pt) return;
+
+    if (e.altKey) {
+      const coordStr = `{ x: ${pt.x}, y: ${pt.y} }`;
+      console.log('추출된 POI 좌표:', coordStr);
+      navigator.clipboard?.writeText(coordStr).catch(() => {});
+      setCopiedCoordToast(coordStr);
+      return;
+    }
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDrawing(true);
+    onStartFlightPath(pt);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDrawing) return;
+    const pt = getRelativeCoords(e);
+    if (!pt) return;
+    onUpdateFlightPath(pt);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDrawing) return;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDrawing(false);
+  };
+
+  return (
+    <main className="flex-1 flex items-center justify-center p-4 lg:p-8 select-none">
+      <div
+        ref={mapContainerRef}
+        data-testid="tactical-map-canvas"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className="relative w-full max-w-[820px] aspect-square bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl border border-neutral-800 cursor-crosshair touch-none"
+      >
+        {!imageMissing ? (
+          <img
+            src={mapConfig.imageUrl}
+            alt={mapConfig.displayName}
+            draggable={false}
+            onLoad={() => setImageMissing(false)}
+            onError={() => setImageMissing(true)}
+            className="w-full h-full object-cover pointer-events-none"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#1f2937_0%,_#0a0a0a_78%)] pointer-events-none">
+            <svg viewBox="0 0 100 100" className="w-full h-full opacity-35">
+              {GRID_TICKS.map((tick) => (
+                <React.Fragment key={tick}>
+                  <line
+                    x1={tick}
+                    y1={0}
+                    x2={tick}
+                    y2={100}
+                    stroke="#525252"
+                    strokeWidth={tick === 50 ? '0.35' : '0.15'}
+                    strokeDasharray={tick === 50 ? undefined : '1 1'}
+                  />
+                  <line
+                    x1={0}
+                    y1={tick}
+                    x2={100}
+                    y2={tick}
+                    stroke="#525252"
+                    strokeWidth={tick === 50 ? '0.35' : '0.15'}
+                    strokeDasharray={tick === 50 ? undefined : '1 1'}
+                  />
+                </React.Fragment>
+              ))}
+              <circle
+                cx={50}
+                cy={50}
+                r={36}
+                fill="none"
+                stroke="#404040"
+                strokeWidth="0.25"
+                strokeDasharray="2 1.5"
+              />
+            </svg>
+            <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-neutral-950/85 border border-neutral-700 text-[11px] text-neutral-300">
+              맵 이미지 없음 · <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
+              <code className="text-amber-400">pnpm crop-maps</code> 실행
+            </div>
+          </div>
+        )}
+
+        {flightPath && (
+          <svg
+            viewBox="0 0 100 100"
+            className="absolute inset-0 w-full h-full pointer-events-none"
+          >
+            <defs>
+              <marker
+                id="dropship-arrowhead"
+                markerWidth="4"
+                markerHeight="4"
+                refX="2"
+                refY="2"
+                orient="auto"
+              >
+                <polygon points="0 0, 4 2, 0 4" fill="#fbbf24" />
+              </marker>
+            </defs>
+            <line
+              x1={flightPath.start.x}
+              y1={flightPath.start.y}
+              x2={flightPath.end.x}
+              y2={flightPath.end.y}
+              stroke="rgba(251, 191, 36, 0.14)"
+              strokeWidth={maxGlideRadius * 2}
+              strokeLinecap="round"
+            />
+            <line
+              x1={flightPath.start.x}
+              y1={flightPath.start.y}
+              x2={flightPath.end.x}
+              y2={flightPath.end.y}
+              stroke="#fbbf24"
+              strokeWidth="0.6"
+              strokeDasharray="1.5 1"
+              markerEnd="url(#dropship-arrowhead)"
+            />
+            <circle cx={flightPath.start.x} cy={flightPath.start.y} r="1" fill="#fbbf24" />
+          </svg>
+        )}
+
+        {evaluatedPois.map((poi) => {
+          const isPicked = pickedPoiId === poi.id;
+          return (
+            <button
+              key={poi.id}
+              type="button"
+              aria-pressed={poi.isDesired}
+              onClick={() => onTogglePoi(poi.id)}
+              style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
+                isPicked
+                  ? 'bg-red-600 text-white border-white scale-125 z-30 ring-4 ring-red-500/50 animate-pulse'
+                  : poi.isCandidate
+                  ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:scale-110 z-20'
+                  : poi.isDesired && !poi.isReachable
+                  ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 z-10'
+                  : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 z-10'
+              }`}
+            >
+              {poi.name}
+            </button>
+          );
+        })}
+
+        {copiedCoordToast && (
+          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-neutral-950/90 border border-amber-500/60 text-xs font-mono text-amber-300 pointer-events-none shadow-lg">
+            좌표 복사됨: {copiedCoordToast}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

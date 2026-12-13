@@ -1,0 +1,238 @@
+import {
+  CheckCircle2,
+  CircleOff,
+  Crosshair,
+  Plane,
+  Radio,
+  RotateCcw,
+} from 'lucide-react';
+import type { MapConfig, POI } from '../../../../data/mapsData';
+import type { GameMode, RotationInfo, RotationStatus } from './types';
+
+interface SidebarControlsProps {
+  maps: MapConfig[];
+  selectedMapKey: string;
+  onSelectMap: (mapKey: string) => void;
+  mode: GameMode;
+  onChangeMode: (mode: GameMode) => void;
+  rotationInfo: RotationInfo;
+  rotationStatus: RotationStatus;
+  maxGlideRadius: number;
+  onChangeGlideRadius: (value: number) => void;
+  hasFlightPath: boolean;
+  onClearFlightPath: () => void;
+  onToggleAllPois: (enabled: boolean) => void;
+  candidateCount: number;
+  totalPoiCount: number;
+  onRollDrop: () => void;
+  pickedPoi: POI | null;
+}
+
+function renderRotationBadge(status: RotationStatus) {
+  if (status.state === 'loading') {
+    return (
+      <span className="text-[11px] text-neutral-400">로테이션 확인 중...</span>
+    );
+  }
+
+  if (status.state === 'live') {
+    if (status.matched) {
+      return (
+        <span className="text-[11px] text-emerald-400 font-medium">
+          실시간 연동됨
+        </span>
+      );
+    }
+    return (
+      <span className="text-[11px] text-amber-400 font-medium">
+        현재 로테이션({status.activeMapName}) 미지원 · 수동 선택
+      </span>
+    );
+  }
+
+  return (
+    <span className="text-[11px] text-neutral-400">
+      {status.reason === 'missing_key'
+        ? 'API 키 미설정 · 수동 모드'
+        : 'API 연결 실패 · 수동 모드'}
+    </span>
+  );
+}
+
+export function SidebarControls({
+  maps,
+  selectedMapKey,
+  onSelectMap,
+  mode,
+  onChangeMode,
+  rotationInfo,
+  rotationStatus,
+  maxGlideRadius,
+  onChangeGlideRadius,
+  hasFlightPath,
+  onClearFlightPath,
+  onToggleAllPois,
+  candidateCount,
+  totalPoiCount,
+  onRollDrop,
+  pickedPoi,
+}: SidebarControlsProps) {
+  return (
+    <aside className="w-full lg:w-96 p-5 lg:p-6 bg-neutral-900 border-b lg:border-b-0 lg:border-r border-neutral-800 flex flex-col gap-5">
+      <header>
+        <h1 className="text-2xl font-black tracking-tight text-red-500 flex items-center gap-2">
+          <Crosshair className="w-6 h-6 shrink-0" />
+          <span>APEX DROP PICKER</span>
+        </h1>
+        <p className="text-xs text-neutral-400 mt-1.5 leading-relaxed">
+          지도 위를 드래그해 수송선 경로를 그리고, 희망 지점을 토글하세요.
+        </p>
+      </header>
+
+      <section className="space-y-2.5" aria-label="맵 및 로테이션 설정">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+            <Radio
+              className={`w-3.5 h-3.5 ${
+                rotationStatus.state === 'live' ? 'animate-pulse' : 'opacity-70'
+              }`}
+            />
+            로테이션
+          </span>
+          <div className="flex gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
+            <button
+              type="button"
+              onClick={() => onChangeMode('ranked')}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
+                mode === 'ranked'
+                  ? 'bg-red-600 text-white'
+                  : 'text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              랭크{rotationInfo.ranked ? ` (${rotationInfo.ranked})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeMode('pubs')}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
+                mode === 'pubs'
+                  ? 'bg-red-600 text-white'
+                  : 'text-neutral-400 hover:text-neutral-200'
+              }`}
+            >
+              일반{rotationInfo.pubs ? ` (${rotationInfo.pubs})` : ''}
+            </button>
+          </div>
+        </div>
+
+        <select
+          aria-label="전술 맵 선택"
+          value={selectedMapKey}
+          onChange={(e) => onSelectMap(e.target.value)}
+          className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm font-medium text-neutral-100 focus:outline-none focus:border-red-500"
+        >
+          {maps.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.displayName} ({m.apiName})
+            </option>
+          ))}
+        </select>
+
+        <div className="flex items-center justify-between px-0.5">
+          {renderRotationBadge(rotationStatus)}
+        </div>
+      </section>
+
+      <section
+        className="p-4 bg-neutral-950 rounded-xl border border-neutral-800 space-y-3"
+        aria-label="수송선 활공 반경 설정"
+      >
+        <div className="flex items-center justify-between">
+          <label
+            htmlFor="glide-radius-slider"
+            className="text-sm font-semibold flex items-center gap-1.5 text-neutral-100"
+          >
+            <Plane className="w-4 h-4 text-amber-400" />
+            <span>수송선 활공 반경</span>
+          </label>
+          <span className="text-xs font-mono text-amber-400 font-semibold">
+            {maxGlideRadius}%
+          </span>
+        </div>
+
+        <input
+          id="glide-radius-slider"
+          type="range"
+          min={10}
+          max={40}
+          value={maxGlideRadius}
+          onChange={(e) => onChangeGlideRadius(Number(e.target.value))}
+          className="w-full accent-amber-500 cursor-pointer"
+        />
+
+        <button
+          type="button"
+          onClick={onClearFlightPath}
+          disabled={!hasFlightPath}
+          className="w-full py-1.5 text-xs bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 rounded-lg flex items-center justify-center gap-1.5 transition"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>수송선 경로 지우기</span>
+        </button>
+      </section>
+
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => onToggleAllPois(true)}
+          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 rounded-lg flex items-center justify-center gap-1.5 transition"
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+          <span>전체 ON</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onToggleAllPois(false)}
+          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 rounded-lg flex items-center justify-center gap-1.5 transition"
+        >
+          <CircleOff className="w-3.5 h-3.5 text-neutral-400" />
+          <span>전체 OFF</span>
+        </button>
+      </div>
+
+      <div className="mt-auto pt-2 space-y-3">
+        <div className="text-xs text-neutral-400 text-center">
+          현재 조건에 맞는 후보 지점:{' '}
+          <strong className="text-white font-semibold">
+            {candidateCount}곳
+          </strong>{' '}
+          <span className="text-neutral-500">/ {totalPoiCount}곳</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onRollDrop}
+          disabled={candidateCount === 0}
+          className="w-full py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-black text-lg rounded-xl shadow-lg shadow-red-900/25 transition cursor-pointer"
+        >
+          DROP! 낙하지점 추천
+        </button>
+
+        {pickedPoi && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-4 bg-red-950/55 border border-red-500/90 rounded-xl text-center shadow-lg shadow-red-950/40"
+          >
+            <div className="text-xs text-red-300 font-semibold tracking-wide">
+              추천 강하 지점
+            </div>
+            <div className="text-2xl font-black text-white mt-0.5">
+              {pickedPoi.name}
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
