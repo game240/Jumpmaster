@@ -109,7 +109,7 @@ export function TacticalMapCanvas({
             className="w-full h-full object-cover pointer-events-none"
           />
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#1f2937_0%,_#0a0a0a_78%)] pointer-events-none">
+          <div className="absolute inset-0 bg-neutral-950 pointer-events-none">
             <svg viewBox="0 0 100 100" className="w-full h-full opacity-35">
               {GRID_TICKS.map((tick) => (
                 <React.Fragment key={tick}>
