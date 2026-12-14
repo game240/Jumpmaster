@@ -3,7 +3,6 @@ import {
   CircleOff,
   Crosshair,
   Plane,
-  Radio,
   RotateCcw,
 } from 'lucide-react';
 import type { MapConfig, POI } from '../../../../data/mapsData';
@@ -44,11 +43,7 @@ function renderRotationBadge(status: RotationStatus) {
 
   if (status.state === 'live') {
     if (status.matched) {
-      return (
-        <span className="text-[11px] text-emerald-400 font-medium">
-          실시간 연동됨
-        </span>
-      );
+      return null;
     }
     return (
       <span className="text-[11px] text-amber-400 font-medium">
@@ -85,6 +80,7 @@ export function SidebarControls({
   pickedPoi,
 }: SidebarControlsProps) {
   const isLoading = rotationStatus.state === 'loading';
+  const rotationBadge = renderRotationBadge(rotationStatus);
 
   return (
     <aside className="w-full lg:w-96 p-5 lg:p-6 bg-neutral-900 border-b lg:border-b-0 lg:border-r border-neutral-800 flex flex-col gap-5">
@@ -104,14 +100,7 @@ export function SidebarControls({
 
       <section className="space-y-2.5" aria-label="맵 및 로테이션 설정">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-            <Radio
-              className={`w-3.5 h-3.5 ${
-                rotationStatus.state === 'live' ? 'animate-pulse' : 'opacity-70'
-              }`}
-            />
-            로테이션
-          </span>
+          <span className="text-emerald-400 font-semibold">현재 로테이션</span>
           <div className="flex gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
             <button
               type="button"
@@ -158,9 +147,11 @@ export function SidebarControls({
           </SelectContent>
         </Select>
 
-        <div className="flex items-center justify-between px-0.5">
-          {renderRotationBadge(rotationStatus)}
-        </div>
+        {rotationBadge && (
+          <div className="flex items-center justify-between px-0.5">
+            {rotationBadge}
+          </div>
+        )}
       </section>
 
       <section
