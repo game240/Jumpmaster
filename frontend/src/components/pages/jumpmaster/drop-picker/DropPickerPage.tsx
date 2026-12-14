@@ -61,23 +61,10 @@ export function DropPickerPage() {
   const [pickCount, setPickCount] = useState(0);
 
   useEffect(() => {
-    const modeLabel = activeMode === 'pubs' ? '일반' : '랭크';
-    const activeRotationMap =
-      activeMode === 'pubs' ? rotationInfo.pubs : rotationInfo.ranked;
-
-    const title =
-      route.kind === 'map'
-        ? `${currentMap.displayName} (${currentMap.apiName}) 드롭 추천 | Jumpmaster`
-        : `${modeLabel} 로테이션 드롭 추천${
-            activeRotationMap ? ` (${activeRotationMap})` : ''
-          } | Jumpmaster`;
-
     const description =
       route.kind === 'map'
         ? `에이펙스 레전드 ${currentMap.displayName}(${currentMap.apiName}) 전술 지도에서 수송선 활공 반경과 선호 POI를 선택해 랜덤 강하 지점을 추천받으세요.`
         : '에이펙스 레전드(Apex Legends) 실시간 랭크·일반 맵 로테이션 확인, 수송선 경로와 활공 반경 계산, 선호 POI 필터링을 통해 최적의 랜덤 강하 지점을 추천하는 전술 드롭 피커입니다.';
-
-    document.title = title;
 
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
@@ -92,7 +79,7 @@ export function DropPickerPage() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', canonicalHref);
-  }, [route, currentMap, activeMode, rotationInfo]);
+  }, [route, currentMap]);
 
   useEffect(() => {
     setDesiredPois(loadDesiredPois(currentMap.id, currentMap.pois));
