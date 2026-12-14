@@ -55,6 +55,7 @@ export function DropPickerPage() {
 
   useEffect(() => {
     let cancelled = false;
+    setRotationStatus({ state: 'loading' });
 
     fetch('/api/rotation')
       .then(async (res) => {
@@ -185,6 +186,7 @@ export function DropPickerPage() {
 
       <TacticalMapCanvas
         mapConfig={currentMap}
+        isLoading={rotationStatus.state === 'loading'}
         evaluatedPois={evaluatedPois}
         flightPath={flightPath}
         maxGlideRadius={maxGlideRadius}

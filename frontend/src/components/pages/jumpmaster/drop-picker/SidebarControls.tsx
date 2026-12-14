@@ -77,6 +77,8 @@ export function SidebarControls({
   onRollDrop,
   pickedPoi,
 }: SidebarControlsProps) {
+  const isLoading = rotationStatus.state === 'loading';
+
   return (
     <aside className="w-full lg:w-96 p-5 lg:p-6 bg-neutral-900 border-b lg:border-b-0 lg:border-r border-neutral-800 flex flex-col gap-5">
       <header>
@@ -131,15 +133,20 @@ export function SidebarControls({
 
         <select
           aria-label="전술 맵 선택"
-          value={selectedMapKey}
+          value={isLoading ? '' : selectedMapKey}
+          disabled={isLoading}
           onChange={(e) => onSelectMap(e.target.value)}
-          className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm font-medium text-neutral-100 focus:outline-none focus:border-red-500"
+          className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm font-medium text-neutral-100 focus:outline-none focus:border-red-500 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {maps.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.displayName} ({m.apiName})
-            </option>
-          ))}
+          {isLoading ? (
+            <option value="">로테이션 확인 중...</option>
+          ) : (
+            maps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.displayName} ({m.apiName})
+              </option>
+            ))
+          )}
         </select>
 
         <div className="flex items-center justify-between px-0.5">
@@ -189,7 +196,8 @@ export function SidebarControls({
         <button
           type="button"
           onClick={() => onToggleAllPois(true)}
-          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 rounded-lg flex items-center justify-center gap-1.5 transition"
+          disabled={isLoading}
+          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 disabled:cursor-not-allowed rounded-lg flex items-center justify-center gap-1.5 transition"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
           <span>전체 ON</span>
@@ -197,7 +205,8 @@ export function SidebarControls({
         <button
           type="button"
           onClick={() => onToggleAllPois(false)}
-          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 rounded-lg flex items-center justify-center gap-1.5 transition"
+          disabled={isLoading}
+          className="flex-1 py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 disabled:cursor-not-allowed rounded-lg flex items-center justify-center gap-1.5 transition"
         >
           <CircleOff className="w-3.5 h-3.5 text-neutral-400" />
           <span>전체 OFF</span>
@@ -206,17 +215,23 @@ export function SidebarControls({
 
       <div className="mt-auto pt-2 space-y-3">
         <div className="text-xs text-neutral-400 text-center">
-          현재 조건에 맞는 후보 지점:{' '}
-          <strong className="text-white font-semibold">
-            {candidateCount}곳
-          </strong>{' '}
-          <span className="text-neutral-500">/ {totalPoiCount}곳</span>
+          {isLoading ? (
+            '로테이션 확인 후 후보 지점이 표시됩니다.'
+          ) : (
+            <>
+              현재 조건에 맞는 후보 지점:{' '}
+              <strong className="text-white font-semibold">
+                {candidateCount}곳
+              </strong>{' '}
+              <span className="text-neutral-500">/ {totalPoiCount}곳</span>
+            </>
+          )}
         </div>
 
         <button
           type="button"
           onClick={onRollDrop}
-          disabled={candidateCount === 0}
+          disabled={isLoading || candidateCount === 0}
           className="w-full py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-black text-lg rounded-xl shadow-lg shadow-red-900/25 transition cursor-pointer"
         >
           DROP! 낙하지점 추천
