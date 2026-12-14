@@ -42,7 +42,6 @@ export function TacticalMapCanvas({
   const [isDrawing, setIsDrawing] = useState(false);
   const [loadedImageUrl, setLoadedImageUrl] = useState<string | null>(null);
   const [missingImageUrl, setMissingImageUrl] = useState<string | null>(null);
-  const [copiedCoordToast, setCopiedCoordToast] = useState<string | null>(null);
 
   const imageMissing = missingImageUrl === mapConfig.imageUrl;
   const imageLoading =
@@ -60,12 +59,6 @@ export function TacticalMapCanvas({
       }
     }
   }, [isLoading, mapConfig.imageUrl]);
-
-  useEffect(() => {
-    if (!copiedCoordToast) return;
-    const timer = window.setTimeout(() => setCopiedCoordToast(null), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copiedCoordToast]);
 
   const getRelativeCoords = (e: React.PointerEvent): Point | null => {
     if (!mapContainerRef.current) return null;
@@ -91,7 +84,6 @@ export function TacticalMapCanvas({
       const coordStr = `{ x: ${pt.x}, y: ${pt.y} }`;
       console.log('추출된 POI 좌표:', coordStr);
       navigator.clipboard?.writeText(coordStr).catch(() => {});
-      setCopiedCoordToast(coordStr);
       return;
     }
 
@@ -278,12 +270,6 @@ export function TacticalMapCanvas({
                 );
               })}
             </TooltipProvider>
-
-            {copiedCoordToast && (
-              <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-neutral-950/90 border border-amber-500/60 text-xs font-mono text-amber-300 pointer-events-none shadow-lg">
-                좌표 복사됨: {copiedCoordToast}
-              </div>
-            )}
           </>
         )}
       </div>
