@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { MapConfig } from '../../../../data/mapsData';
+import { useI18n } from '../../../../i18n/I18nProvider';
 import type { Point } from '../../../../utils/geometry';
 import {
   Tooltip,
@@ -37,6 +38,7 @@ export function TacticalMapCanvas({
   onUpdateFlightPath,
   onTogglePoi,
 }: TacticalMapCanvasProps) {
+  const { t, getMapLabel, getPoiName } = useI18n();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
@@ -82,7 +84,7 @@ export function TacticalMapCanvas({
 
     if (e.altKey) {
       const coordStr = `{ x: ${pt.x}, y: ${pt.y} }`;
-      console.log('추출된 POI 좌표:', coordStr);
+      console.log('POI coords:', coordStr);
       navigator.clipboard?.writeText(coordStr).catch(() => {});
       return;
     }
@@ -125,7 +127,9 @@ export function TacticalMapCanvas({
             <img
               ref={imgRef}
               src={mapConfig.imageUrl}
-              alt={`${mapConfig.displayName} (${mapConfig.apiName}) 전술 맵`}
+              alt={t('canvas.mapAlt', {
+                mapLabel: getMapLabel(mapConfig.id, mapConfig.apiName),
+              })}
               draggable={false}
               onLoad={() => setLoadedImageUrl(mapConfig.imageUrl)}
               onError={() => setMissingImageUrl(mapConfig.imageUrl)}
@@ -144,8 +148,8 @@ export function TacticalMapCanvas({
               <Loader2 className="w-7 h-7 animate-spin text-neutral-400" />
               <p className="text-sm font-medium text-neutral-300">
                 {isLoading
-                  ? '현재 로테이션을 불러오는 중입니다...'
-                  : '전술 맵을 불러오는 중입니다...'}
+                  ? t('canvas.loadingRotation')
+                  : t('canvas.loadingMap')}
               </p>
             </div>
           ) : (
@@ -186,9 +190,15 @@ export function TacticalMapCanvas({
                     />
                   </svg>
                   <div className="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] px-2.5 py-1 rounded-lg bg-neutral-950/85 border border-neutral-700 text-[11px] text-neutral-300">
-                    맵 이미지 없음:{' '}
-                    <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
-                    <code className="text-amber-400">pnpm crop-maps</code> 실행
+                    {t('canvas.missingImagePrefix')}{' '}
+                    <code className="text-amber-400">
+                      raw-maps/{mapConfig.id}.jpg
+                    </code>{' '}
+                    {t('canvas.missingImageMiddle')}{' '}
+                    <code className="text-amber-400">pnpm crop-maps</code>
+                    {t('canvas.missingImageSuffix')
+                      ? ` ${t('canvas.missingImageSuffix')}`
+                      : ''}
                   </div>
                 </div>
               )}
@@ -261,7 +271,7 @@ export function TacticalMapCanvas({
                               className="pointer-events-none absolute -inset-0.5 rounded-full border border-red-300/80 bg-red-400/35 animate-[ping_0.65s_ease-out_1_forwards]"
                             />
                           )}
-                          {poi.name}
+                          {getPoiName(mapConfig.id, poi.id)}
                         </button>
                       </TooltipTrigger>
                       <TooltipContent
@@ -269,7 +279,9 @@ export function TacticalMapCanvas({
                         sideOffset={6}
                         className="hidden lg:block"
                       >
-                        {poi.isDesired ? '클릭하여 비활성화' : '클릭하여 활성화'}
+                        {poi.isDesired
+                          ? t('canvas.tooltipDisable')
+                          : t('canvas.tooltipEnable')}
                       </TooltipContent>
                     </Tooltip>
                   );

@@ -1,18 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_MAP_KEY, MAPS_DATA, type POI } from '../../../../data/mapsData';
+import type { Locale } from '../../../../i18n/config';
+import { detectBrowserLocale } from '../../../../i18n/detect';
+import { I18nProvider, useI18n } from '../../../../i18n/I18nProvider';
+import { resolveSeoMetadata } from '../../../../i18n/seoMetadata';
+import type { MapId } from '../../../../i18n/types';
 import { getDistanceToFlightPath, type Point } from '../../../../utils/geometry';
 import { SidebarControls } from './SidebarControls';
 import { pickRandomCandidate } from './dropRoll';
 import {
   buildRouteUrl,
+  resolveLocaleFromPathname,
   resolveRouteFromUrl,
   type AppRoute,
 } from './mapUrl';
 import {
   loadDesiredPois,
   loadGlideRadius,
+  loadPreferredLocale,
   saveDesiredPois,
   saveGlideRadius,
+  savePreferredLocale,
 } from './storage';
 import { TacticalMapCanvas } from './TacticalMapCanvas';
 import type {
@@ -30,11 +38,55 @@ interface RotationApiResponse {
   ranked?: { current?: { map?: string } };
 }
 
-export function DropPickerPage() {
-  const [route, setRoute] = useState<AppRoute>(() =>
-    resolveRouteFromUrl(window.location)
-  );
-  const [selectedMapKey, setSelectedMapKey] = useState<string>(() =>
+function upsertLinkTag(
+  selector: string,
+  attributes: Record<string, string>
+): void {
+  let el = document.querySelector(selector);
+  if (!el) {
+    el = document.createElement('link');
+    document.head.appendChild(el);
+  }
+  for (const [key, value] of Object.entries(attributes)) {
+    el.setAttribute(key, value);
+  }
+}
+
+function getInitialUrlState(): { locale: Locale; route: AppRoute } {
+  const pathLocale = resolveLocaleFromPathname(window.location.pathname);
+  const route = resolveRouteFromUrl(window.location);
+
+  // When landing on bare root without explicit query, prefer saved user choice or browser locale (excluding bots).
+  if (
+    window.location.pathname === '/' &&
+    window.location.search === ''
+  ) {
+    const preferred = loadPreferredLocale();
+    if (preferred) {
+      return { locale: preferred, route };
+    }
+    const detected = detectBrowserLocale({
+      languages: navigator.languages,
+      language: navigator.language,
+      userAgent: navigator.userAgent,
+      webdriver: navigator.webdriver,
+    });
+    if (detected !== pathLocale) {
+      return { locale: detected, route };
+    }
+  }
+
+  return { locale: pathLocale, route };
+}
+
+interface DropPickerContentProps {
+  route: AppRoute;
+  setRoute: React.Dispatch<React.SetStateAction<AppRoute>>;
+}
+
+function DropPickerContent({ route, setRoute }: DropPickerContentProps) {
+  const { locale } = useI18n();
+  const [selectedMapKey, setSelectedMapKey] = useState<MapId>(() =>
     route.kind === 'map' ? route.mapKey : DEFAULT_MAP_KEY
   );
   const [rotationInfo, setRotationInfo] = useState<RotationInfo>({});
@@ -61,25 +113,32 @@ export function DropPickerPage() {
   const [pickCount, setPickCount] = useState(0);
 
   useEffect(() => {
-    const description =
-      route.kind === 'map'
-        ? `에이펙스 레전드 ${currentMap.displayName}(${currentMap.apiName}) 전술 지도에서 수송선 활공 반경과 선호 POI를 선택해 랜덤 강하 지점을 추천받으세요.`
-        : '에이펙스 레전드(Apex Legends) 실시간 랭크·일반 맵 로테이션 확인, 수송선 경로와 활공 반경 계산, 선호 POI 필터링을 통해 최적의 랜덤 강하 지점을 추천하는 전술 드롭 피커입니다.';
+    const seo = resolveSeoMetadata({
+      origin: window.location.origin,
+      locale,
+      route,
+    });
+
+    document.title = seo.title;
 
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
-      metaDesc.setAttribute('content', description);
+      metaDesc.setAttribute('content', seo.description);
     }
 
-    const canonicalHref = `${window.location.origin}${buildRouteUrl(route)}`;
-    let canonical = document.querySelector('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement('link');
-      canonical.setAttribute('rel', 'canonical');
-      document.head.appendChild(canonical);
+    upsertLinkTag('link[rel="canonical"]', {
+      rel: 'canonical',
+      href: seo.canonicalUrl,
+    });
+
+    for (const alt of seo.alternates) {
+      upsertLinkTag(`link[rel="alternate"][hreflang="${alt.hreflang}"]`, {
+        rel: 'alternate',
+        hreflang: alt.hreflang,
+        href: alt.href,
+      });
     }
-    canonical.setAttribute('href', canonicalHref);
-  }, [route, currentMap]);
+  }, [route, locale]);
 
   useEffect(() => {
     setDesiredPois(loadDesiredPois(currentMap.id, currentMap.pois));
@@ -93,24 +152,11 @@ export function DropPickerPage() {
 
   useEffect(() => {
     const currentUrl = `${window.location.pathname}${window.location.search}`;
-    const expectedUrl = buildRouteUrl(route);
+    const expectedUrl = buildRouteUrl(route, locale);
     if (currentUrl !== expectedUrl) {
       window.history.replaceState(null, '', expectedUrl);
     }
-
-    const handlePopState = () => {
-      const nextRoute = resolveRouteFromUrl(window.location);
-      setRoute(nextRoute);
-      if (nextRoute.kind === 'map') {
-        setSelectedMapKey(nextRoute.mapKey);
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, []);
+  }, [route, locale]);
 
   useEffect(() => {
     if (route.kind === 'map') {
@@ -143,7 +189,7 @@ export function DropPickerPage() {
         setRotationInfo({ pubs: pubsMap, ranked: rankedMap });
 
         const targetName = targetMode === 'ranked' ? rankedMap : pubsMap;
-        const matchedKey = Object.keys(MAPS_DATA).find(
+        const matchedKey = (Object.keys(MAPS_DATA) as MapId[]).find(
           (k) =>
             !MAPS_DATA[k].disabled &&
             MAPS_DATA[k].apiName.toLowerCase() === targetName?.toLowerCase()
@@ -240,12 +286,12 @@ export function DropPickerPage() {
     setPickedPoi(null);
   };
 
-  const handleSelectMap = (mapKey: string) => {
+  const handleSelectMap = (mapKey: MapId) => {
     if (MAPS_DATA[mapKey]?.disabled) return;
     const nextRoute: AppRoute = { kind: 'map', mapKey };
     setRoute(nextRoute);
     setSelectedMapKey(mapKey);
-    const nextUrl = buildRouteUrl(nextRoute);
+    const nextUrl = buildRouteUrl(nextRoute, locale);
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.pushState(null, '', nextUrl);
     }
@@ -254,7 +300,7 @@ export function DropPickerPage() {
   const handleChangeMode = (nextMode: GameMode) => {
     const nextRoute: AppRoute = { kind: 'rotation', mode: nextMode };
     setRoute(nextRoute);
-    const nextUrl = buildRouteUrl(nextRoute);
+    const nextUrl = buildRouteUrl(nextRoute, locale);
     if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
       window.history.pushState(null, '', nextUrl);
     }
@@ -296,5 +342,39 @@ export function DropPickerPage() {
         onTogglePoi={handleTogglePoi}
       />
     </div>
+  );
+}
+
+export function DropPickerPage() {
+  const [initialState] = useState(getInitialUrlState);
+  const [locale, setLocale] = useState<Locale>(initialState.locale);
+  const [route, setRoute] = useState<AppRoute>(initialState.route);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setLocale(resolveLocaleFromPathname(window.location.pathname));
+      setRoute(resolveRouteFromUrl(window.location));
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  const handleChangeLocale = (nextLocale: Locale) => {
+    if (nextLocale === locale) return;
+    setLocale(nextLocale);
+    savePreferredLocale(nextLocale);
+    const nextUrl = buildRouteUrl(route, nextLocale);
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  };
+
+  return (
+    <I18nProvider locale={locale} onChangeLocale={handleChangeLocale}>
+      <DropPickerContent route={route} setRoute={setRoute} />
+    </I18nProvider>
   );
 }

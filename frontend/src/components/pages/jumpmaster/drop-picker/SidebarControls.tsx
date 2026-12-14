@@ -4,10 +4,18 @@ import {
   ChevronDown,
   CircleOff,
   Crosshair,
+  Globe,
   Plane,
   RotateCcw,
 } from 'lucide-react';
 import type { MapConfig, POI } from '../../../../data/mapsData';
+import {
+  LOCALE_META,
+  SUPPORTED_LOCALES,
+  type Locale,
+} from '../../../../i18n/config';
+import { useI18n, type CommonMessageKey } from '../../../../i18n/I18nProvider';
+import type { MapId } from '../../../../i18n/types';
 import {
   Select,
   SelectContent,
@@ -25,8 +33,8 @@ import type { GameMode, RotationInfo, RotationStatus } from './types';
 
 interface SidebarControlsProps {
   maps: MapConfig[];
-  selectedMapKey: string;
-  onSelectMap: (mapKey: string) => void;
+  selectedMapKey: MapId;
+  onSelectMap: (mapKey: MapId) => void;
   mode: GameMode | null;
   onChangeMode: (mode: GameMode) => void;
   rotationInfo: RotationInfo;
@@ -44,31 +52,46 @@ interface SidebarControlsProps {
   onClearPickedPoi: () => void;
 }
 
-function renderRotationHeaderLabel(status: RotationStatus) {
+type TranslateFn = (
+  key: CommonMessageKey,
+  params?: Record<string, string | number>
+) => string;
+
+function renderRotationHeaderLabel(status: RotationStatus, t: TranslateFn) {
   if (status.state === 'loading') {
     return (
-      <span className="text-neutral-400 font-medium">로테이션 확인 중</span>
+      <span className="text-neutral-400 font-medium">
+        {t('rotation.loading')}
+      </span>
     );
   }
 
   if (status.state === 'live') {
-    return <span className="text-emerald-400 font-semibold">현재 로테이션</span>;
+    return (
+      <span className="text-emerald-400 font-semibold">
+        {t('rotation.live')}
+      </span>
+    );
   }
 
   if (status.reason === 'error') {
     return (
-      <span className="text-amber-400 font-medium">로테이션 연결 실패</span>
+      <span className="text-amber-400 font-medium">{t('rotation.error')}</span>
     );
   }
 
-  return <span className="text-neutral-300 font-semibold">전술 맵 선택</span>;
+  return (
+    <span className="text-neutral-300 font-semibold">
+      {t('rotation.manual')}
+    </span>
+  );
 }
 
-function renderMobileStatusDot(status: RotationStatus) {
+function renderMobileStatusDot(status: RotationStatus, t: TranslateFn) {
   if (status.state === 'loading') {
     return (
       <span
-        title="로테이션 확인 중"
+        title={t('rotation.loading')}
         className="w-2 h-2 rounded-full bg-neutral-500 animate-pulse shrink-0"
       />
     );
@@ -77,7 +100,7 @@ function renderMobileStatusDot(status: RotationStatus) {
   if (status.state === 'live') {
     return (
       <span
-        title="현재 로테이션"
+        title={t('rotation.live')}
         className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
       />
     );
@@ -86,7 +109,7 @@ function renderMobileStatusDot(status: RotationStatus) {
   if (status.reason === 'error') {
     return (
       <span
-        title="로테이션 연결 실패"
+        title={t('rotation.error')}
         className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
       />
     );
@@ -95,11 +118,13 @@ function renderMobileStatusDot(status: RotationStatus) {
   return null;
 }
 
-function renderRotationBadge(status: RotationStatus) {
+function renderRotationBadge(status: RotationStatus, t: TranslateFn) {
   if (status.state === 'live' && !status.matched) {
     return (
       <span className="text-[11px] text-amber-400 font-medium">
-        현재 로테이션({status.activeMapName}) 미지원
+        {t('rotation.unsupportedMap', {
+          mapName: status.activeMapName ?? '-',
+        })}
       </span>
     );
   }
@@ -127,41 +152,79 @@ export function SidebarControls({
   pickedPoi,
   onClearPickedPoi,
 }: SidebarControlsProps) {
+  const { locale, onChangeLocale, t, getMapName, getMapLabel, getPoiName } =
+    useI18n();
   const [isGlideOpen, setIsGlideOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
   const isLoading = rotationStatus.state === 'loading';
   const showModeToggle =
     rotationStatus.state !== 'manual' || rotationStatus.reason === 'url';
-  const rotationBadge = renderRotationBadge(rotationStatus);
+  const rotationBadge = renderRotationBadge(rotationStatus, t);
+
+  const resolveModeMapLabel = (apiName?: string) => {
+    if (!apiName) return '';
+    const matched = maps.find(
+      (m) => m.apiName.toLowerCase() === apiName.toLowerCase()
+    );
+    return matched ? getMapName(matched.id) : apiName;
+  };
+
+  const languageSwitcher = (
+    <Select
+      value={locale}
+      onValueChange={(value) => onChangeLocale(value as Locale)}
+    >
+      <SelectTrigger
+        size="sm"
+        aria-label={t('header.languageAriaLabel')}
+        className="h-7 lg:h-7 px-2 gap-1 bg-neutral-950 border-neutral-800 hover:bg-neutral-900 text-neutral-300 text-[11px] font-semibold rounded-lg"
+      >
+        <Globe className="w-3.5 h-3.5 text-neutral-400" />
+        <SelectValue>{LOCALE_META[locale].shortLabel}</SelectValue>
+      </SelectTrigger>
+      <SelectContent position="popper" align="end" className="min-w-[7rem]">
+        {SUPPORTED_LOCALES.map((code) => (
+          <SelectItem key={code} value={code} className="text-xs">
+            {LOCALE_META[code].nativeLabel}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
   const renderModeControls = (compact: boolean) => {
     if (showModeToggle) {
+      const rankedMapLabel = resolveModeMapLabel(rotationInfo.ranked);
+      const pubsMapLabel = resolveModeMapLabel(rotationInfo.pubs);
+
       return (
         <div className="flex gap-1 bg-neutral-950 p-0.5 lg:p-1 rounded-lg border border-neutral-800 shrink-0">
           <button
             type="button"
             disabled={isLoading}
             onClick={() => onChangeMode('ranked')}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`px-2 lg:px-2.5 py-1 rounded text-xs font-medium transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
               mode === 'ranked'
                 ? 'bg-red-600 text-white'
                 : 'text-neutral-400 hover:text-neutral-200'
             }`}
           >
-            랭크{!compact && rotationInfo.ranked ? ` (${rotationInfo.ranked})` : ''}
+            {t('mode.ranked')}
+            {!compact && rankedMapLabel ? ` (${rankedMapLabel})` : ''}
           </button>
           <button
             type="button"
             disabled={isLoading}
             onClick={() => onChangeMode('pubs')}
-            className={`px-2.5 py-1 rounded text-xs font-medium transition disabled:opacity-45 disabled:cursor-not-allowed ${
+            className={`px-2 lg:px-2.5 py-1 rounded text-xs font-medium transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
               mode === 'pubs'
                 ? 'bg-red-600 text-white'
                 : 'text-neutral-400 hover:text-neutral-200'
             }`}
           >
-            일반{!compact && rotationInfo.pubs ? ` (${rotationInfo.pubs})` : ''}
+            {t('mode.pubs')}
+            {!compact && pubsMapLabel ? ` (${pubsMapLabel})` : ''}
           </button>
         </div>
       );
@@ -175,7 +238,7 @@ export function SidebarControls({
           className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 transition flex items-center gap-1 shrink-0"
         >
           <RotateCcw className="w-3 h-3" />
-          <span>다시 시도</span>
+          <span>{t('rotation.retry')}</span>
         </button>
       );
     }
@@ -186,7 +249,7 @@ export function SidebarControls({
   const glidePanelBody = (
     <>
       <input
-        aria-label="수송선 활공 반경"
+        aria-label={t('glide.sliderAriaLabel')}
         type="range"
         min={10}
         max={40}
@@ -202,7 +265,7 @@ export function SidebarControls({
         className="w-full py-2 lg:py-1.5 text-xs bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 rounded-lg flex items-center justify-center gap-1.5 transition"
       >
         <RotateCcw className="w-3.5 h-3.5" />
-        <span>수송선 경로 지우기</span>
+        <span>{t('glide.clearPath')}</span>
       </button>
     </>
   );
@@ -210,28 +273,37 @@ export function SidebarControls({
   return (
     <aside className="relative shrink-0 z-30 w-full lg:w-96 px-3 py-2 sm:px-4 sm:py-2.5 lg:p-6 bg-neutral-900 border-b lg:border-b-0 lg:border-r border-neutral-800 flex flex-col gap-1.5 sm:gap-2 lg:gap-5">
       <header className="flex items-center justify-between gap-2 lg:block">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="flex items-center gap-1.5 lg:gap-2">
-            <Crosshair className="w-5 h-5 lg:w-6 lg:h-6 shrink-0 text-red-500" />
-            <span className="text-lg lg:text-2xl font-black tracking-tight text-red-500">
-              Jumpmaster
+        <div className="flex items-center justify-between gap-2 min-w-0 flex-1 lg:flex-initial lg:w-full">
+          <div className="flex items-center gap-2 min-w-0">
+            <h1 className="flex items-center gap-1.5 lg:gap-2 min-w-0">
+              <Crosshair className="w-5 h-5 lg:w-6 lg:h-6 shrink-0 text-red-500" />
+              <span className="text-lg lg:text-2xl font-black tracking-tight text-red-500 truncate">
+                Jumpmaster
+              </span>
+            </h1>
+            <span className="lg:hidden flex items-center">
+              {renderMobileStatusDot(rotationStatus, t)}
             </span>
-          </h1>
-          <span className="lg:hidden flex items-center">
-            {renderMobileStatusDot(rotationStatus)}
-          </span>
+          </div>
+          <div className="hidden lg:block shrink-0">{languageSwitcher}</div>
         </div>
 
-        <div className="lg:hidden">{renderModeControls(true)}</div>
+        <div className="flex items-center gap-1.5 lg:hidden shrink-0">
+          {languageSwitcher}
+          {renderModeControls(true)}
+        </div>
 
         <p className="hidden lg:block text-xs text-neutral-400 mt-1.5 leading-relaxed">
-          지도 위를 드래그해 수송선 경로를 그리고, 희망 지점을 토글하세요.
+          {t('header.subtitle')}
         </p>
       </header>
 
-      <section className="space-y-1.5 lg:space-y-2.5" aria-label="맵 및 로테이션 설정">
+      <section
+        className="space-y-1.5 lg:space-y-2.5"
+        aria-label={t('rotation.sectionAriaLabel')}
+      >
         <div className="hidden lg:flex items-center justify-between gap-2 text-xs min-h-[34px]">
-          {renderRotationHeaderLabel(rotationStatus)}
+          {renderRotationHeaderLabel(rotationStatus, t)}
           {renderModeControls(false)}
         </div>
 
@@ -239,28 +311,27 @@ export function SidebarControls({
           <div className="flex-1 min-w-0">
             <Select
               value={isLoading ? '' : selectedMapKey}
-              onValueChange={onSelectMap}
+              onValueChange={(value) => onSelectMap(value as MapId)}
               disabled={isLoading}
             >
               <SelectTrigger
-                aria-label="전술 맵 선택"
+                aria-label={t('mapSelect.ariaLabel')}
                 className="w-full h-9 lg:h-10 bg-neutral-950 border-neutral-700 rounded-lg px-2.5 lg:px-3 text-xs sm:text-sm font-medium text-neutral-100 hover:bg-neutral-950 focus-visible:border-red-500 focus-visible:ring-red-500/25"
               >
-                <SelectValue placeholder="로테이션 확인 중" />
+                <SelectValue placeholder={t('mapSelect.placeholder')} />
               </SelectTrigger>
               <SelectContent position="popper">
                 <TooltipProvider delayDuration={150}>
-                  {maps.map((m) =>
-                    m.disabled ? (
+                  {maps.map((m) => {
+                    const mapLabel = getMapLabel(m.id, m.apiName);
+                    return m.disabled ? (
                       <Tooltip key={m.id}>
                         <TooltipTrigger asChild>
                           <span className="block w-full cursor-not-allowed">
                             <SelectItem value={m.id} disabled>
-                              <span>
-                                {m.displayName} ({m.apiName})
-                              </span>
+                              <span>{mapLabel}</span>
                               <span className="ml-1.5 text-[11px] text-neutral-500 lg:hidden">
-                                준비중
+                                {t('mapSelect.comingSoonBadge')}
                               </span>
                             </SelectItem>
                           </span>
@@ -270,15 +341,15 @@ export function SidebarControls({
                           sideOffset={8}
                           className="z-[60] hidden lg:block"
                         >
-                          준비중입니다.
+                          {t('mapSelect.comingSoonTooltip')}
                         </TooltipContent>
                       </Tooltip>
                     ) : (
                       <SelectItem key={m.id} value={m.id}>
-                        {m.displayName} ({m.apiName})
+                        {mapLabel}
                       </SelectItem>
-                    )
-                  )}
+                    );
+                  })}
                 </TooltipProvider>
               </SelectContent>
             </Select>
@@ -289,7 +360,7 @@ export function SidebarControls({
             onClick={() => setIsGlideOpen((prev) => !prev)}
             aria-expanded={isGlideOpen}
             aria-controls="glide-radius-panel-mobile"
-            aria-label="수송선 활공 반경 설정"
+            aria-label={t('glide.sectionAriaLabel')}
             className={`lg:hidden shrink-0 h-9 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1 transition ${
               isGlideOpen
                 ? 'bg-neutral-800 border-neutral-600 text-white'
@@ -302,7 +373,7 @@ export function SidebarControls({
             </span>
             {hasFlightPath && (
               <span
-                aria-label="경로 활성"
+                aria-label={t('glide.pathActiveAriaLabel')}
                 className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"
               />
             )}
@@ -329,14 +400,16 @@ export function SidebarControls({
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1.5">
               <Plane className="w-3.5 h-3.5 text-amber-400" />
-              <span>수송선 활공 반경 ({maxGlideRadius}%)</span>
+              <span>
+                {t('glide.titleWithPercent', { percent: maxGlideRadius })}
+              </span>
             </span>
             <button
               type="button"
               onClick={() => setIsGlideOpen(false)}
               className="text-xs text-neutral-400 hover:text-white px-2 py-0.5 rounded bg-neutral-900 border border-neutral-800"
             >
-              닫기
+              {t('glide.close')}
             </button>
           </div>
           {glidePanelBody}
@@ -345,7 +418,7 @@ export function SidebarControls({
 
       <section
         className="hidden lg:block bg-neutral-950 rounded-xl border border-neutral-800 overflow-hidden"
-        aria-label="수송선 활공 반경 설정"
+        aria-label={t('glide.sectionAriaLabel')}
       >
         <button
           type="button"
@@ -356,12 +429,12 @@ export function SidebarControls({
         >
           <span className="text-sm font-semibold flex items-center gap-1.5 text-neutral-100">
             <Plane className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>수송선 활공 반경</span>
+            <span>{t('glide.title')}</span>
           </span>
           <span className="flex items-center gap-2 shrink-0">
             {hasFlightPath && (
               <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-medium text-amber-300">
-                경로 활성
+                {t('glide.pathActive')}
               </span>
             )}
             <span className="text-xs font-mono text-amber-400 font-semibold">
@@ -393,7 +466,7 @@ export function SidebarControls({
           className="flex-1 py-1.5 lg:py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 disabled:cursor-not-allowed rounded-lg flex items-center justify-center gap-1.5 transition"
         >
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-          <span>전체 ON</span>
+          <span>{t('poi.allOn')}</span>
         </button>
         <button
           type="button"
@@ -402,7 +475,7 @@ export function SidebarControls({
           className="flex-1 py-1.5 lg:py-2 text-xs font-medium bg-neutral-800 hover:bg-neutral-700 disabled:opacity-45 disabled:hover:bg-neutral-800 disabled:cursor-not-allowed rounded-lg flex items-center justify-center gap-1.5 transition"
         >
           <CircleOff className="w-3.5 h-3.5 text-neutral-400" />
-          <span>전체 OFF</span>
+          <span>{t('poi.allOff')}</span>
         </button>
       </div>
 
@@ -410,7 +483,7 @@ export function SidebarControls({
         <div className="flex items-center justify-between gap-2 h-6 lg:h-8">
           {isLoading ? (
             <span className="text-xs leading-none text-neutral-500">
-              로테이션 확인 중
+              {t('rotation.loading')}
             </span>
           ) : pickedPoi ? (
             <div
@@ -419,15 +492,15 @@ export function SidebarControls({
               className="flex items-center gap-1.5 lg:gap-2 min-w-0 h-full"
             >
               <span className="text-xs leading-none text-neutral-400 shrink-0">
-                추천
+                {t('poi.pickedLabel')}
               </span>
               <span className="text-base lg:text-lg leading-none font-extrabold tracking-tight text-white truncate">
-                {pickedPoi.name}
+                {getPoiName(selectedMapKey, pickedPoi.id)}
               </span>
             </div>
           ) : (
             <span className="text-xs leading-none text-neutral-400">
-              후보 지점
+              {t('poi.candidatesLabel')}
             </span>
           )}
 
@@ -443,7 +516,7 @@ export function SidebarControls({
                       <button
                         type="button"
                         onClick={onClearPickedPoi}
-                        aria-label="추천 지점 초기화"
+                        aria-label={t('poi.clearPickAriaLabel')}
                         className="p-1 rounded text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800 transition cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
@@ -454,7 +527,7 @@ export function SidebarControls({
                       sideOffset={6}
                       className="hidden lg:block"
                     >
-                      추천 초기화
+                      {t('poi.clearPickTooltip')}
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
@@ -469,7 +542,7 @@ export function SidebarControls({
           disabled={isLoading || candidateCount === 0}
           className="w-full py-2.5 lg:py-3.5 bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-black text-base lg:text-lg rounded-lg transition cursor-pointer"
         >
-          DROP!
+          {t('poi.rollButton')}
         </button>
       </div>
     </aside>
