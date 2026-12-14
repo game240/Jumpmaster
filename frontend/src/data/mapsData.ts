@@ -11,6 +11,7 @@ export interface MapConfig {
   apiName: string;
   displayName: string;
   imageUrl: string;
+  disabled?: boolean;
   pois: POI[];
 }
 
@@ -134,6 +135,7 @@ export const MAPS_DATA: Record<string, MapConfig> = {
     apiName: 'Kings Canyon',
     displayName: '킹스 캐년',
     imageUrl: '/maps/kings_canyon.webp',
+    disabled: true,
     pois: [
       { id: 'crash_site', name: '추락 현장', coords: { x: 36.5, y: 9.0 } },
       { id: 'artillery', name: '대포', coords: { x: 53.5, y: 17.5 } },

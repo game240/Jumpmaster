@@ -169,11 +169,32 @@ export function SidebarControls({
             <SelectValue placeholder="로테이션 확인 중" />
           </SelectTrigger>
           <SelectContent position="popper">
-            {maps.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.displayName} ({m.apiName})
-              </SelectItem>
-            ))}
+            <TooltipProvider delayDuration={150}>
+              {maps.map((m) =>
+                m.disabled ? (
+                  <Tooltip key={m.id}>
+                    <TooltipTrigger asChild>
+                      <span className="block w-full cursor-not-allowed">
+                        <SelectItem value={m.id} disabled>
+                          {m.displayName} ({m.apiName})
+                        </SelectItem>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent
+                      side="right"
+                      sideOffset={8}
+                      className="z-[60]"
+                    >
+                      준비중입니다.
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.displayName} ({m.apiName})
+                  </SelectItem>
+                )
+              )}
+            </TooltipProvider>
           </SelectContent>
         </Select>
 

@@ -122,7 +122,9 @@ export function DropPickerPage() {
 
         const targetName = targetMode === 'ranked' ? rankedMap : pubsMap;
         const matchedKey = Object.keys(MAPS_DATA).find(
-          (k) => MAPS_DATA[k].apiName.toLowerCase() === targetName?.toLowerCase()
+          (k) =>
+            !MAPS_DATA[k].disabled &&
+            MAPS_DATA[k].apiName.toLowerCase() === targetName?.toLowerCase()
         );
 
         if (matchedKey) {
@@ -217,6 +219,7 @@ export function DropPickerPage() {
   };
 
   const handleSelectMap = (mapKey: string) => {
+    if (MAPS_DATA[mapKey]?.disabled) return;
     const nextRoute: AppRoute = { kind: 'map', mapKey };
     setRoute(nextRoute);
     setSelectedMapKey(mapKey);

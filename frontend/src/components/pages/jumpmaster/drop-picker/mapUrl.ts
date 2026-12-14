@@ -19,6 +19,9 @@ function findMapKey(raw: string | null | undefined): string | null {
   if (!token) return null;
 
   for (const [key, config] of Object.entries(MAPS_DATA)) {
+    // Disabled maps (e.g. kings_canyon) are excluded from URL routing until ready.
+    if (config.disabled) continue;
+
     if (
       normalizeToken(key) === token ||
       normalizeToken(config.id) === token ||

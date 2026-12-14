@@ -19,6 +19,13 @@ describe('resolveRouteFromUrl', () => {
       kind: 'rotation',
       mode: 'ranked',
     });
+    // kings_canyon route is disabled until ready
+    expect(
+      resolveRouteFromUrl({ pathname: '/', search: '?map=kings_canyon' })
+    ).toEqual({
+      kind: 'rotation',
+      mode: 'ranked',
+    });
   });
 
   it('resolves ?mode=rank and ?mode=pubs rotation routes', () => {
