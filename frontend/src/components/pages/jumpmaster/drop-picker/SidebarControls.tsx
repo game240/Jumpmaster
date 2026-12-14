@@ -13,6 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../../atoms/Select';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '../../../atoms/Tooltip';
 import type { GameMode, RotationInfo, RotationStatus } from './types';
 
 interface SidebarControlsProps {
@@ -33,6 +39,7 @@ interface SidebarControlsProps {
   totalPoiCount: number;
   onRollDrop: () => void;
   pickedPoi: POI | null;
+  onClearPickedPoi: () => void;
 }
 
 function renderRotationHeaderLabel(status: RotationStatus) {
@@ -85,6 +92,7 @@ export function SidebarControls({
   totalPoiCount,
   onRollDrop,
   pickedPoi,
+  onClearPickedPoi,
 }: SidebarControlsProps) {
   const isLoading = rotationStatus.state === 'loading';
   const isManual = rotationStatus.state === 'manual';
@@ -234,18 +242,56 @@ export function SidebarControls({
         </button>
       </div>
 
-      <div className="mt-auto pt-2 space-y-3">
-        <div className="text-xs text-neutral-400 text-center">
+      <div className="mt-auto pt-3 border-t border-neutral-800 space-y-3">
+        <div className="flex items-center justify-between gap-2 h-8">
           {isLoading ? (
-            '로테이션 확인 후 후보 지점이 표시됩니다.'
+            <span className="text-xs leading-none text-neutral-500">
+              로테이션 확인 중
+            </span>
+          ) : pickedPoi ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-center gap-2 min-w-0 h-full"
+            >
+              <span className="text-xs leading-none text-neutral-400 shrink-0">
+                추천
+              </span>
+              <span className="text-lg leading-none font-extrabold tracking-tight text-white truncate">
+                {pickedPoi.name}
+              </span>
+            </div>
           ) : (
-            <>
-              현재 조건에 맞는 후보 지점:{' '}
-              <strong className="text-white font-semibold">
-                {candidateCount}곳
-              </strong>{' '}
-              <span className="text-neutral-500">/ {totalPoiCount}곳</span>
-            </>
+            <span className="text-xs leading-none text-neutral-400">
+              후보 지점
+            </span>
+          )}
+
+          {!isLoading && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-xs leading-none font-mono text-neutral-400">
+                {candidateCount} / {totalPoiCount}
+              </span>
+              {pickedPoi && (
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        onClick={onClearPickedPoi}
+                        aria-label="추천 지점 초기화"
+                        className="p-1 rounded text-neutral-500 hover:text-neutral-200 hover:bg-neutral-800 transition cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={6}>
+                      추천 초기화
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
           )}
         </div>
 
@@ -253,25 +299,10 @@ export function SidebarControls({
           type="button"
           onClick={onRollDrop}
           disabled={isLoading || candidateCount === 0}
-          className="w-full py-4 bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-black text-lg rounded-xl shadow-lg shadow-red-900/25 transition cursor-pointer"
+          className="w-full py-3.5 bg-red-600 hover:bg-red-500 active:bg-red-700 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed font-black text-lg rounded-lg transition cursor-pointer"
         >
-          DROP! 낙하지점 추천
+          DROP!
         </button>
-
-        {pickedPoi && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="p-4 bg-red-950/55 border border-red-500/90 rounded-xl text-center shadow-lg shadow-red-950/40"
-          >
-            <div className="text-xs text-red-300 font-semibold tracking-wide">
-              추천 강하 지점
-            </div>
-            <div className="text-2xl font-black text-white mt-0.5">
-              {pickedPoi.name}
-            </div>
-          </div>
-        )}
       </div>
     </aside>
   );

@@ -17,6 +17,7 @@ interface TacticalMapCanvasProps {
   flightPath: FlightPath | null;
   maxGlideRadius: number;
   pickedPoiId: string | null;
+  pickCount: number;
   onStartFlightPath: (start: Point) => void;
   onUpdateFlightPath: (end: Point) => void;
   onTogglePoi: (poiId: string) => void;
@@ -31,6 +32,7 @@ export function TacticalMapCanvas({
   flightPath,
   maxGlideRadius,
   pickedPoiId,
+  pickCount,
   onStartFlightPath,
   onUpdateFlightPath,
   onTogglePoi,
@@ -122,7 +124,7 @@ export function TacticalMapCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`relative w-full max-w-[820px] aspect-square bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl border border-neutral-800 touch-none ${
+        className={`relative w-full max-w-[820px] aspect-square bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 touch-none ${
           showCanvasLoading ? 'cursor-wait' : 'cursor-crosshair'
         }`}
       >
@@ -134,7 +136,7 @@ export function TacticalMapCanvas({
             draggable={false}
             onLoad={() => setLoadedImageUrl(mapConfig.imageUrl)}
             onError={() => setMissingImageUrl(mapConfig.imageUrl)}
-            className={`w-full h-full object-cover pointer-events-none transition-opacity duration-150 ${
+            className={`w-full h-full object-cover pointer-events-none brightness-[0.82] saturate-[0.88] transition-opacity duration-150 ${
               imageLoading ? 'opacity-0' : 'opacity-100'
             }`}
           />
@@ -212,7 +214,7 @@ export function TacticalMapCanvas({
                     refY="2"
                     orient="auto"
                   >
-                    <polygon points="0 0, 4 2, 0 4" fill="#fbbf24" />
+                    <polygon points="0 0, 4 2, 0 4" fill="rgba(245, 158, 11, 0.85)" />
                   </marker>
                 </defs>
                 <line
@@ -220,7 +222,7 @@ export function TacticalMapCanvas({
                   y1={flightPath.start.y}
                   x2={flightPath.end.x}
                   y2={flightPath.end.y}
-                  stroke="rgba(251, 191, 36, 0.14)"
+                  stroke="rgba(245, 158, 11, 0.1)"
                   strokeWidth={maxGlideRadius * 2}
                   strokeLinecap="round"
                 />
@@ -229,12 +231,12 @@ export function TacticalMapCanvas({
                   y1={flightPath.start.y}
                   x2={flightPath.end.x}
                   y2={flightPath.end.y}
-                  stroke="#fbbf24"
-                  strokeWidth="0.6"
+                  stroke="rgba(245, 158, 11, 0.85)"
+                  strokeWidth="0.55"
                   strokeDasharray="1.5 1"
                   markerEnd="url(#dropship-arrowhead)"
                 />
-                <circle cx={flightPath.start.x} cy={flightPath.start.y} r="1" fill="#fbbf24" />
+                <circle cx={flightPath.start.x} cy={flightPath.start.y} r="0.9" fill="rgba(245, 158, 11, 0.85)" />
               </svg>
             )}
 
@@ -249,16 +251,23 @@ export function TacticalMapCanvas({
                         aria-pressed={poi.isDesired}
                         onClick={() => onTogglePoi(poi.id)}
                         style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
-                        className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
                           isPicked
-                            ? 'bg-red-600 text-white border-white scale-125 z-40 ring-4 ring-red-500/50 animate-pulse'
+                            ? 'bg-red-600 text-white border-red-300 z-40 ring-2 ring-red-500/35 shadow-md'
                             : poi.isCandidate
-                            ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:bg-neutral-800 hover:text-emerald-200 hover:border-emerald-300 hover:z-30 z-20'
+                            ? 'bg-neutral-950/90 text-neutral-100 border-neutral-500/80 hover:bg-neutral-900 hover:border-neutral-300 hover:text-white hover:z-30 z-20'
                             : poi.isDesired && !poi.isReachable
-                            ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 hover:opacity-80 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
-                            : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
+                            ? 'bg-neutral-950/70 text-neutral-400 border-neutral-700/70 opacity-60 hover:opacity-90 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
+                            : 'bg-neutral-950/50 text-neutral-500 border-neutral-800/70 line-through opacity-40 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
                         }`}
                       >
+                        {isPicked && (
+                          <span
+                            key={pickCount}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-0.5 rounded-full border border-red-300/80 bg-red-400/35 animate-[ping_0.65s_ease-out_1_forwards]"
+                          />
+                        )}
                         {poi.name}
                       </button>
                     </TooltipTrigger>

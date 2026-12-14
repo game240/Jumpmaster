@@ -43,6 +43,7 @@ export function DropPickerPage() {
     loadGlideRadius(22)
   );
   const [pickedPoi, setPickedPoi] = useState<POI | null>(null);
+  const [pickCount, setPickCount] = useState(0);
 
   useEffect(() => {
     setDesiredPois(loadDesiredPois(currentMap.id, currentMap.pois));
@@ -162,10 +163,15 @@ export function DropPickerPage() {
     if (candidates.length === 0) return;
     const randomIdx = Math.floor(Math.random() * candidates.length);
     setPickedPoi(candidates[randomIdx]);
+    setPickCount((prev) => prev + 1);
   };
 
   const handleRetryRotation = () => {
     setRotationRetryCount((prev) => prev + 1);
+  };
+
+  const handleClearPickedPoi = () => {
+    setPickedPoi(null);
   };
 
   return (
@@ -188,6 +194,7 @@ export function DropPickerPage() {
         totalPoiCount={currentMap.pois.length}
         onRollDrop={handleRollDrop}
         pickedPoi={pickedPoi}
+        onClearPickedPoi={handleClearPickedPoi}
       />
 
       <TacticalMapCanvas
@@ -197,6 +204,7 @@ export function DropPickerPage() {
         flightPath={flightPath}
         maxGlideRadius={maxGlideRadius}
         pickedPoiId={pickedPoi?.id ?? null}
+        pickCount={pickCount}
         onStartFlightPath={handleStartFlightPath}
         onUpdateFlightPath={handleUpdateFlightPath}
         onTogglePoi={handleTogglePoi}
