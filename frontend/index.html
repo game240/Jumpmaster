@@ -6,7 +6,68 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
-    <title>Jumpmaster - APEX Drop Picker</title>
+    <title>Jumpmaster - 에이펙스 레전드 강하 포인트 추천</title>
+    <meta
+      name="description"
+      content="에이펙스 레전드(Apex Legends) 실시간 랭크·일반 맵 로테이션 확인, 수송선 경로와 활공 반경 계산, 선호 POI 필터링을 통해 최적의 랜덤 강하 지점을 추천하는 전술 드롭 피커입니다."
+    />
+    <meta
+      name="keywords"
+        content="에이펙스 레전드, Apex Legends, 점프마스터, Jumpmaster, 랜덤 강하, 드롭 피커, 수송선 경로, 맵 로테이션, 세상의 끝, 스톰 포인트, 브로큰 문, 올림푸스, E-디스트릭트"
+      />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0a0a0a" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content="Jumpmaster" />
+    <meta
+      property="og:title"
+      content="Jumpmaster | 에이펙스 레전드 랜덤 강하 · 드롭 포인트 추천"
+    />
+    <meta
+      property="og:description"
+      content="실시간 맵 로테이션, 수송선 활공 반경 계산, 선호 지역 필터링으로 오늘의 강하 지점을 빠르게 정해보세요."
+    />
+    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Jumpmaster - Apex Legends Tactical Drop Picker"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Jumpmaster - 에이펙스 레전드 강하 포인트 추천"
+    />
+    <meta
+      name="twitter:description"
+      content="실시간 맵 로테이션, 수송선 활공 반경 계산, 선호 지역 필터링으로 오늘의 강하 지점을 빠르게 정해보세요."
+    />
+    <meta name="twitter:image" content="/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Jumpmaster",
+        "alternateName": "APEX Drop Picker",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "inLanguage": "ko",
+        "description": "에이펙스 레전드(Apex Legends) 실시간 랭크·일반 맵 로테이션과 수송선 활공 반경 기반 랜덤 강하 지점 추천 웹 앱",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        }
+      }
+    </script>
+
     <link
       rel="stylesheet"
       as="style"
@@ -16,6 +77,17 @@
   </head>
   <body class="bg-neutral-950 text-neutral-100 font-sans antialiased">
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Jumpmaster - 에이펙스 레전드 랜덤 강하 추천</h1>
+        <p>
+          세상의 끝(World's Edge), 스톰 포인트(Storm Point), 브로큰 문(Broken
+          Moon), 올림푸스(Olympus), E-디스트릭트(E-District) 지도에서 수송선
+          경로와 활공 반경을 지정해 랜덤 강하 지점을 추천받으려면 JavaScript를
+          활성화해 주세요.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
