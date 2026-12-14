@@ -1,7 +1,26 @@
 import type { POI } from '../../../../data/mapsData';
+import { isSupportedLocale, type Locale } from '../../../../i18n/config';
 
 const GLIDE_RADIUS_KEY = 'jumpmaster:glide_radius';
 const DESIRED_POIS_PREFIX = 'jumpmaster:desired_pois:';
+const LOCALE_KEY = 'jumpmaster:locale';
+
+export function loadPreferredLocale(): Locale | null {
+  try {
+    const raw = window.localStorage.getItem(LOCALE_KEY);
+    return isSupportedLocale(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+export function savePreferredLocale(locale: Locale): void {
+  try {
+    window.localStorage.setItem(LOCALE_KEY, locale);
+  } catch {
+    // Ignore storage access errors
+  }
+}
 
 export function loadGlideRadius(fallback: number): number {
   try {
