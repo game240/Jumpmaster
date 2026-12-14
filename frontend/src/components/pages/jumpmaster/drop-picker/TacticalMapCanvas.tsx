@@ -125,7 +125,7 @@ export function TacticalMapCanvas({
             <img
               ref={imgRef}
               src={mapConfig.imageUrl}
-              alt={mapConfig.displayName}
+              alt={`${mapConfig.displayName} (${mapConfig.apiName}) 전술 맵`}
               draggable={false}
               onLoad={() => setLoadedImageUrl(mapConfig.imageUrl)}
               onError={() => setMissingImageUrl(mapConfig.imageUrl)}
