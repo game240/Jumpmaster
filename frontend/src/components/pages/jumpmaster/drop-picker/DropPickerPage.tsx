@@ -239,7 +239,7 @@ export function DropPickerPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col lg:flex-row">
+    <div className="h-[100dvh] overflow-hidden lg:h-auto lg:min-h-screen lg:overflow-visible bg-neutral-950 text-neutral-100 flex flex-col lg:flex-row">
       <SidebarControls
         maps={Object.values(MAPS_DATA)}
         selectedMapKey={currentMap.id}
