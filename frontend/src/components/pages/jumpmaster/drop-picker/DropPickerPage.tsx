@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_MAP_KEY, MAPS_DATA, type POI } from '../../../../data/mapsData';
 import { getDistanceToFlightPath, type Point } from '../../../../utils/geometry';
 import { SidebarControls } from './SidebarControls';
+import { pickRandomCandidate } from './dropRoll';
 import {
   buildRouteUrl,
   resolveRouteFromUrl,
@@ -204,9 +205,9 @@ export function DropPickerPage() {
   };
 
   const handleRollDrop = () => {
-    if (candidates.length === 0) return;
-    const randomIdx = Math.floor(Math.random() * candidates.length);
-    setPickedPoi(candidates[randomIdx]);
+    const nextPoi = pickRandomCandidate(candidates, pickedPoi?.id ?? null);
+    if (!nextPoi) return;
+    setPickedPoi(nextPoi);
     setPickCount((prev) => prev + 1);
   };
 

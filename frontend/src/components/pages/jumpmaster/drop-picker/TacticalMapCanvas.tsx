@@ -251,7 +251,7 @@ export function TacticalMapCanvas({
                               ? 'bg-neutral-950/90 text-neutral-100 border-neutral-500/80 hover:bg-neutral-900 hover:border-neutral-300 hover:text-white hover:z-30 z-20'
                               : poi.isDesired && !poi.isReachable
                               ? 'bg-neutral-950/70 text-neutral-400 border-neutral-700/70 opacity-60 hover:opacity-90 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
-                              : 'bg-neutral-950/50 text-neutral-500 border-neutral-800/70 line-through opacity-40 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
+                              : 'bg-neutral-950/85 text-neutral-400 border-neutral-700/80 line-through opacity-75 lg:hover:opacity-95 lg:hover:border-neutral-500 lg:hover:text-neutral-200 hover:z-30 z-10'
                           }`}
                         >
                           {isPicked && (
