@@ -31,6 +31,7 @@ export function DropPickerPage() {
   const [rotationStatus, setRotationStatus] = useState<RotationStatus>({
     state: 'loading',
   });
+  const [rotationRetryCount, setRotationRetryCount] = useState(0);
 
   const currentMap = MAPS_DATA[selectedMapKey] ?? MAPS_DATA[DEFAULT_MAP_KEY];
 
@@ -99,7 +100,7 @@ export function DropPickerPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [mode, rotationRetryCount]);
 
   const evaluatedPois: EvaluatedPoi[] = useMemo(() => {
     return currentMap.pois.map((poi) => {
@@ -163,6 +164,10 @@ export function DropPickerPage() {
     setPickedPoi(candidates[randomIdx]);
   };
 
+  const handleRetryRotation = () => {
+    setRotationRetryCount((prev) => prev + 1);
+  };
+
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col lg:flex-row">
       <SidebarControls
@@ -173,6 +178,7 @@ export function DropPickerPage() {
         onChangeMode={setMode}
         rotationInfo={rotationInfo}
         rotationStatus={rotationStatus}
+        onRetryRotation={handleRetryRotation}
         maxGlideRadius={maxGlideRadius}
         onChangeGlideRadius={setMaxGlideRadius}
         hasFlightPath={Boolean(flightPath)}

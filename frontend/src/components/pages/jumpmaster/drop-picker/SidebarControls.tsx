@@ -23,6 +23,7 @@ interface SidebarControlsProps {
   onChangeMode: (mode: GameMode) => void;
   rotationInfo: RotationInfo;
   rotationStatus: RotationStatus;
+  onRetryRotation: () => void;
   maxGlideRadius: number;
   onChangeGlideRadius: (value: number) => void;
   hasFlightPath: boolean;
@@ -34,31 +35,36 @@ interface SidebarControlsProps {
   pickedPoi: POI | null;
 }
 
-function renderRotationBadge(status: RotationStatus) {
+function renderRotationHeaderLabel(status: RotationStatus) {
   if (status.state === 'loading') {
     return (
-      <span className="text-[11px] text-neutral-400">로테이션 확인 중...</span>
+      <span className="text-neutral-400 font-medium">로테이션 확인 중</span>
     );
   }
 
   if (status.state === 'live') {
-    if (status.matched) {
-      return null;
-    }
+    return <span className="text-emerald-400 font-semibold">현재 로테이션</span>;
+  }
+
+  if (status.reason === 'error') {
+    return (
+      <span className="text-amber-400 font-medium">로테이션 연결 실패</span>
+    );
+  }
+
+  return <span className="text-neutral-300 font-semibold">전술 맵 선택</span>;
+}
+
+function renderRotationBadge(status: RotationStatus) {
+  if (status.state === 'live' && !status.matched) {
     return (
       <span className="text-[11px] text-amber-400 font-medium">
-        현재 로테이션({status.activeMapName}) 미지원 · 수동 선택
+        현재 로테이션({status.activeMapName}) 미지원
       </span>
     );
   }
 
-  return (
-    <span className="text-[11px] text-neutral-400">
-      {status.reason === 'missing_key'
-        ? 'API 키 미설정 · 수동 모드'
-        : 'API 연결 실패 · 수동 모드'}
-    </span>
-  );
+  return null;
 }
 
 export function SidebarControls({
@@ -69,6 +75,7 @@ export function SidebarControls({
   onChangeMode,
   rotationInfo,
   rotationStatus,
+  onRetryRotation,
   maxGlideRadius,
   onChangeGlideRadius,
   hasFlightPath,
@@ -80,6 +87,7 @@ export function SidebarControls({
   pickedPoi,
 }: SidebarControlsProps) {
   const isLoading = rotationStatus.state === 'loading';
+  const isManual = rotationStatus.state === 'manual';
   const rotationBadge = renderRotationBadge(rotationStatus);
 
   return (
@@ -99,32 +107,45 @@ export function SidebarControls({
       </header>
 
       <section className="space-y-2.5" aria-label="맵 및 로테이션 설정">
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-emerald-400 font-semibold">현재 로테이션</span>
-          <div className="flex gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
+        <div className="flex items-center justify-between gap-2 text-xs min-h-[34px]">
+          {renderRotationHeaderLabel(rotationStatus)}
+          {!isManual ? (
+            <div className="flex gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onChangeMode('ranked')}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition disabled:opacity-45 disabled:cursor-not-allowed ${
+                  mode === 'ranked'
+                    ? 'bg-red-600 text-white'
+                    : 'text-neutral-400 hover:text-neutral-200'
+                }`}
+              >
+                랭크{rotationInfo.ranked ? ` (${rotationInfo.ranked})` : ''}
+              </button>
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={() => onChangeMode('pubs')}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition disabled:opacity-45 disabled:cursor-not-allowed ${
+                  mode === 'pubs'
+                    ? 'bg-red-600 text-white'
+                    : 'text-neutral-400 hover:text-neutral-200'
+                }`}
+              >
+                일반{rotationInfo.pubs ? ` (${rotationInfo.pubs})` : ''}
+              </button>
+            </div>
+          ) : rotationStatus.reason === 'error' ? (
             <button
               type="button"
-              onClick={() => onChangeMode('ranked')}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                mode === 'ranked'
-                  ? 'bg-red-600 text-white'
-                  : 'text-neutral-400 hover:text-neutral-200'
-              }`}
+              onClick={onRetryRotation}
+              className="px-2.5 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-medium text-neutral-300 hover:text-white hover:border-neutral-700 transition flex items-center gap-1"
             >
-              랭크{rotationInfo.ranked ? ` (${rotationInfo.ranked})` : ''}
+              <RotateCcw className="w-3 h-3" />
+              <span>다시 시도</span>
             </button>
-            <button
-              type="button"
-              onClick={() => onChangeMode('pubs')}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                mode === 'pubs'
-                  ? 'bg-red-600 text-white'
-                  : 'text-neutral-400 hover:text-neutral-200'
-              }`}
-            >
-              일반{rotationInfo.pubs ? ` (${rotationInfo.pubs})` : ''}
-            </button>
-          </div>
+          ) : null}
         </div>
 
         <Select
@@ -136,7 +157,7 @@ export function SidebarControls({
             aria-label="전술 맵 선택"
             className="w-full h-10 bg-neutral-950 border-neutral-700 rounded-lg px-3 text-sm font-medium text-neutral-100 hover:bg-neutral-950 focus-visible:border-red-500 focus-visible:ring-red-500/25"
           >
-            <SelectValue placeholder="로테이션 확인 중..." />
+            <SelectValue placeholder="로테이션 확인 중" />
           </SelectTrigger>
           <SelectContent position="popper">
             {maps.map((m) => (

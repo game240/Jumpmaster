@@ -191,7 +191,8 @@ export function TacticalMapCanvas({
                   />
                 </svg>
                 <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-neutral-950/85 border border-neutral-700 text-[11px] text-neutral-300">
-                  맵 이미지 없음 · <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
+                  맵 이미지 없음:{' '}
+                  <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
                   <code className="text-amber-400">pnpm crop-maps</code> 실행
                 </div>
               </div>
