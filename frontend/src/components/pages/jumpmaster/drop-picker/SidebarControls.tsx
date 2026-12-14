@@ -7,6 +7,13 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import type { MapConfig, POI } from '../../../../data/mapsData';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../../atoms/Select';
 import type { GameMode, RotationInfo, RotationStatus } from './types';
 
 interface SidebarControlsProps {
@@ -131,23 +138,25 @@ export function SidebarControls({
           </div>
         </div>
 
-        <select
-          aria-label="전술 맵 선택"
+        <Select
           value={isLoading ? '' : selectedMapKey}
+          onValueChange={onSelectMap}
           disabled={isLoading}
-          onChange={(e) => onSelectMap(e.target.value)}
-          className="w-full bg-neutral-950 border border-neutral-700 rounded-lg px-3 py-2 text-sm font-medium text-neutral-100 focus:outline-none focus:border-red-500 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {isLoading ? (
-            <option value="">로테이션 확인 중...</option>
-          ) : (
-            maps.map((m) => (
-              <option key={m.id} value={m.id}>
+          <SelectTrigger
+            aria-label="전술 맵 선택"
+            className="w-full h-10 bg-neutral-950 border-neutral-700 rounded-lg px-3 text-sm font-medium text-neutral-100 hover:bg-neutral-950 focus-visible:border-red-500 focus-visible:ring-red-500/25"
+          >
+            <SelectValue placeholder="로테이션 확인 중..." />
+          </SelectTrigger>
+          <SelectContent position="popper">
+            {maps.map((m) => (
+              <SelectItem key={m.id} value={m.id}>
                 {m.displayName} ({m.apiName})
-              </option>
-            ))
-          )}
-        </select>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         <div className="flex items-center justify-between px-0.5">
           {renderRotationBadge(rotationStatus)}

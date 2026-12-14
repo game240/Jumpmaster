@@ -29,7 +29,9 @@ export default {
           foreground: 'hsl(var(--accent-foreground))',
         },
         border: 'hsl(var(--border))',
+        input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
+        destructive: 'hsl(var(--destructive))',
       },
       fontFamily: {
         sans: [
