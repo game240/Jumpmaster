@@ -1,14 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import type { MapConfig } from '../../../../data/mapsData';
 import type { Point } from '../../../../utils/geometry';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '../../../atoms/Tooltip';
 import type { EvaluatedPoi, FlightPath } from './types';
 
 interface TacticalMapCanvasProps {
   mapConfig: MapConfig;
+  isLoading: boolean;
   evaluatedPois: EvaluatedPoi[];
   flightPath: FlightPath | null;
   maxGlideRadius: number;
   pickedPoiId: string | null;
+  pickCount: number;
   onStartFlightPath: (start: Point) => void;
   onUpdateFlightPath: (end: Point) => void;
   onTogglePoi: (poiId: string) => void;
@@ -18,28 +27,38 @@ const GRID_TICKS = [10, 20, 30, 40, 50, 60, 70, 80, 90];
 
 export function TacticalMapCanvas({
   mapConfig,
+  isLoading,
   evaluatedPois,
   flightPath,
   maxGlideRadius,
   pickedPoiId,
+  pickCount,
   onStartFlightPath,
   onUpdateFlightPath,
   onTogglePoi,
 }: TacticalMapCanvasProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [isDrawing, setIsDrawing] = useState(false);
-  const [imageMissing, setImageMissing] = useState(false);
-  const [copiedCoordToast, setCopiedCoordToast] = useState<string | null>(null);
+  const [loadedImageUrl, setLoadedImageUrl] = useState<string | null>(null);
+  const [missingImageUrl, setMissingImageUrl] = useState<string | null>(null);
+
+  const imageMissing = missingImageUrl === mapConfig.imageUrl;
+  const imageLoading =
+    !isLoading && !imageMissing && loadedImageUrl !== mapConfig.imageUrl;
+  const showCanvasLoading = isLoading || imageLoading;
 
   useEffect(() => {
-    setImageMissing(false);
-  }, [mapConfig.imageUrl]);
-
-  useEffect(() => {
-    if (!copiedCoordToast) return;
-    const timer = window.setTimeout(() => setCopiedCoordToast(null), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copiedCoordToast]);
+    if (isLoading) return;
+    const img = imgRef.current;
+    if (img && img.complete) {
+      if (img.naturalWidth > 0) {
+        setLoadedImageUrl(mapConfig.imageUrl);
+      } else {
+        setMissingImageUrl(mapConfig.imageUrl);
+      }
+    }
+  }, [isLoading, mapConfig.imageUrl]);
 
   const getRelativeCoords = (e: React.PointerEvent): Point | null => {
     if (!mapContainerRef.current) return null;
@@ -56,6 +75,7 @@ export function TacticalMapCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (showCanvasLoading) return;
     if ((e.target as HTMLElement).closest('button')) return;
     const pt = getRelativeCoords(e);
     if (!pt) return;
@@ -64,7 +84,6 @@ export function TacticalMapCanvas({
       const coordStr = `{ x: ${pt.x}, y: ${pt.y} }`;
       console.log('추출된 POI 좌표:', coordStr);
       navigator.clipboard?.writeText(coordStr).catch(() => {});
-      setCopiedCoordToast(coordStr);
       return;
     }
 
@@ -97,127 +116,161 @@ export function TacticalMapCanvas({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-full max-w-[820px] aspect-square bg-neutral-900 rounded-2xl overflow-hidden shadow-2xl border border-neutral-800 cursor-crosshair touch-none"
+        className={`relative w-full max-w-[820px] aspect-square bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 touch-none ${
+          showCanvasLoading ? 'cursor-wait' : 'cursor-crosshair'
+        }`}
       >
-        {!imageMissing ? (
+        {!isLoading && !imageMissing && (
           <img
+            ref={imgRef}
             src={mapConfig.imageUrl}
             alt={mapConfig.displayName}
             draggable={false}
-            onLoad={() => setImageMissing(false)}
-            onError={() => setImageMissing(true)}
-            className="w-full h-full object-cover pointer-events-none"
+            onLoad={() => setLoadedImageUrl(mapConfig.imageUrl)}
+            onError={() => setMissingImageUrl(mapConfig.imageUrl)}
+            className={`w-full h-full object-cover pointer-events-none brightness-[0.82] saturate-[0.88] transition-opacity duration-150 ${
+              imageLoading ? 'opacity-0' : 'opacity-100'
+            }`}
           />
-        ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#1f2937_0%,_#0a0a0a_78%)] pointer-events-none">
-            <svg viewBox="0 0 100 100" className="w-full h-full opacity-35">
-              {GRID_TICKS.map((tick) => (
-                <React.Fragment key={tick}>
-                  <line
-                    x1={tick}
-                    y1={0}
-                    x2={tick}
-                    y2={100}
-                    stroke="#525252"
-                    strokeWidth={tick === 50 ? '0.35' : '0.15'}
-                    strokeDasharray={tick === 50 ? undefined : '1 1'}
-                  />
-                  <line
-                    x1={0}
-                    y1={tick}
-                    x2={100}
-                    y2={tick}
-                    stroke="#525252"
-                    strokeWidth={tick === 50 ? '0.35' : '0.15'}
-                    strokeDasharray={tick === 50 ? undefined : '1 1'}
-                  />
-                </React.Fragment>
-              ))}
-              <circle
-                cx={50}
-                cy={50}
-                r={36}
-                fill="none"
-                stroke="#404040"
-                strokeWidth="0.25"
-                strokeDasharray="2 1.5"
-              />
-            </svg>
-            <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-neutral-950/85 border border-neutral-700 text-[11px] text-neutral-300">
-              맵 이미지 없음 · <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
-              <code className="text-amber-400">pnpm crop-maps</code> 실행
-            </div>
-          </div>
         )}
 
-        {flightPath && (
-          <svg
-            viewBox="0 0 100 100"
-            className="absolute inset-0 w-full h-full pointer-events-none"
+        {showCanvasLoading ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 bg-neutral-950 flex flex-col items-center justify-center gap-3 text-neutral-400"
           >
-            <defs>
-              <marker
-                id="dropship-arrowhead"
-                markerWidth="4"
-                markerHeight="4"
-                refX="2"
-                refY="2"
-                orient="auto"
-              >
-                <polygon points="0 0, 4 2, 0 4" fill="#fbbf24" />
-              </marker>
-            </defs>
-            <line
-              x1={flightPath.start.x}
-              y1={flightPath.start.y}
-              x2={flightPath.end.x}
-              y2={flightPath.end.y}
-              stroke="rgba(251, 191, 36, 0.14)"
-              strokeWidth={maxGlideRadius * 2}
-              strokeLinecap="round"
-            />
-            <line
-              x1={flightPath.start.x}
-              y1={flightPath.start.y}
-              x2={flightPath.end.x}
-              y2={flightPath.end.y}
-              stroke="#fbbf24"
-              strokeWidth="0.6"
-              strokeDasharray="1.5 1"
-              markerEnd="url(#dropship-arrowhead)"
-            />
-            <circle cx={flightPath.start.x} cy={flightPath.start.y} r="1" fill="#fbbf24" />
-          </svg>
-        )}
-
-        {evaluatedPois.map((poi) => {
-          const isPicked = pickedPoiId === poi.id;
-          return (
-            <button
-              key={poi.id}
-              type="button"
-              aria-pressed={poi.isDesired}
-              onClick={() => onTogglePoi(poi.id)}
-              style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap transition-all cursor-pointer border ${
-                isPicked
-                  ? 'bg-red-600 text-white border-white scale-125 z-30 ring-4 ring-red-500/50 animate-pulse'
-                  : poi.isCandidate
-                  ? 'bg-neutral-900/90 text-emerald-300 border-emerald-400/80 hover:scale-110 z-20'
-                  : poi.isDesired && !poi.isReachable
-                  ? 'bg-neutral-900/60 text-neutral-400 border-neutral-700 opacity-45 z-10'
-                  : 'bg-neutral-950/70 text-neutral-500 border-neutral-800 line-through opacity-50 z-10'
-              }`}
-            >
-              {poi.name}
-            </button>
-          );
-        })}
-
-        {copiedCoordToast && (
-          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-neutral-950/90 border border-amber-500/60 text-xs font-mono text-amber-300 pointer-events-none shadow-lg">
-            좌표 복사됨: {copiedCoordToast}
+            <Loader2 className="w-7 h-7 animate-spin text-neutral-400" />
+            <p className="text-sm font-medium text-neutral-300">
+              {isLoading
+                ? '현재 로테이션을 불러오는 중입니다...'
+                : '전술 맵을 불러오는 중입니다...'}
+            </p>
           </div>
+        ) : (
+          <>
+            {imageMissing && (
+              <div className="absolute inset-0 bg-neutral-950 pointer-events-none">
+                <svg viewBox="0 0 100 100" className="w-full h-full opacity-35">
+                  {GRID_TICKS.map((tick) => (
+                    <React.Fragment key={tick}>
+                      <line
+                        x1={tick}
+                        y1={0}
+                        x2={tick}
+                        y2={100}
+                        stroke="#525252"
+                        strokeWidth={tick === 50 ? '0.35' : '0.15'}
+                        strokeDasharray={tick === 50 ? undefined : '1 1'}
+                      />
+                      <line
+                        x1={0}
+                        y1={tick}
+                        x2={100}
+                        y2={tick}
+                        stroke="#525252"
+                        strokeWidth={tick === 50 ? '0.35' : '0.15'}
+                        strokeDasharray={tick === 50 ? undefined : '1 1'}
+                      />
+                    </React.Fragment>
+                  ))}
+                  <circle
+                    cx={50}
+                    cy={50}
+                    r={36}
+                    fill="none"
+                    stroke="#404040"
+                    strokeWidth="0.25"
+                    strokeDasharray="2 1.5"
+                  />
+                </svg>
+                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-neutral-950/85 border border-neutral-700 text-[11px] text-neutral-300">
+                  맵 이미지 없음:{' '}
+                  <code className="text-amber-400">raw-maps/{mapConfig.id}.jpg</code> 추가 후{' '}
+                  <code className="text-amber-400">pnpm crop-maps</code> 실행
+                </div>
+              </div>
+            )}
+
+            {flightPath && (
+              <svg
+                viewBox="0 0 100 100"
+                className="absolute inset-0 w-full h-full pointer-events-none"
+              >
+                <defs>
+                  <marker
+                    id="dropship-arrowhead"
+                    markerWidth="4"
+                    markerHeight="4"
+                    refX="2"
+                    refY="2"
+                    orient="auto"
+                  >
+                    <polygon points="0 0, 4 2, 0 4" fill="rgba(245, 158, 11, 0.85)" />
+                  </marker>
+                </defs>
+                <line
+                  x1={flightPath.start.x}
+                  y1={flightPath.start.y}
+                  x2={flightPath.end.x}
+                  y2={flightPath.end.y}
+                  stroke="rgba(245, 158, 11, 0.1)"
+                  strokeWidth={maxGlideRadius * 2}
+                  strokeLinecap="round"
+                />
+                <line
+                  x1={flightPath.start.x}
+                  y1={flightPath.start.y}
+                  x2={flightPath.end.x}
+                  y2={flightPath.end.y}
+                  stroke="rgba(245, 158, 11, 0.85)"
+                  strokeWidth="0.55"
+                  strokeDasharray="1.5 1"
+                  markerEnd="url(#dropship-arrowhead)"
+                />
+                <circle cx={flightPath.start.x} cy={flightPath.start.y} r="0.9" fill="rgba(245, 158, 11, 0.85)" />
+              </svg>
+            )}
+
+            <TooltipProvider delayDuration={150}>
+              {evaluatedPois.map((poi) => {
+                const isPicked = pickedPoiId === poi.id;
+                return (
+                  <Tooltip key={poi.id} open={isDrawing ? false : undefined}>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        aria-pressed={poi.isDesired}
+                        onClick={() => onTogglePoi(poi.id)}
+                        style={{ left: `${poi.coords.x}%`, top: `${poi.coords.y}%` }}
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition-[background-color,border-color,color,opacity] duration-150 cursor-pointer border ${
+                          isPicked
+                            ? 'bg-red-600 text-white border-red-300 z-40 ring-2 ring-red-500/35 shadow-md'
+                            : poi.isCandidate
+                            ? 'bg-neutral-950/90 text-neutral-100 border-neutral-500/80 hover:bg-neutral-900 hover:border-neutral-300 hover:text-white hover:z-30 z-20'
+                            : poi.isDesired && !poi.isReachable
+                            ? 'bg-neutral-950/70 text-neutral-400 border-neutral-700/70 opacity-60 hover:opacity-90 hover:border-neutral-500 hover:text-neutral-200 hover:z-30 z-10'
+                            : 'bg-neutral-950/50 text-neutral-500 border-neutral-800/70 line-through opacity-40 hover:opacity-80 hover:border-neutral-600 hover:text-neutral-300 hover:z-30 z-10'
+                        }`}
+                      >
+                        {isPicked && (
+                          <span
+                            key={pickCount}
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -inset-0.5 rounded-full border border-red-300/80 bg-red-400/35 animate-[ping_0.65s_ease-out_1_forwards]"
+                          />
+                        )}
+                        {poi.name}
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" sideOffset={6}>
+                      {poi.isDesired ? '클릭하여 비활성화' : '클릭하여 활성화'}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </TooltipProvider>
+          </>
         )}
       </div>
     </main>
