@@ -80,9 +80,13 @@ export function SidebarControls({
   return (
     <aside className="w-full lg:w-96 p-5 lg:p-6 bg-neutral-900 border-b lg:border-b-0 lg:border-r border-neutral-800 flex flex-col gap-5">
       <header>
-        <h1 className="text-2xl font-black tracking-tight text-red-500 flex items-center gap-2">
-          <Crosshair className="w-6 h-6 shrink-0" />
-          <span>APEX DROP PICKER</span>
+        <h1 className="flex items-center gap-2">
+          <Crosshair className="w-6 h-6 shrink-0 text-red-500" />
+          <span className="flex items-baseline gap-1.5 flex-wrap">
+            <span className="text-2xl font-black tracking-tight text-red-500">
+              Jumpmaster
+            </span>
+          </span>
         </h1>
         <p className="text-xs text-neutral-400 mt-1.5 leading-relaxed">
           지도 위를 드래그해 수송선 경로를 그리고, 희망 지점을 토글하세요.
