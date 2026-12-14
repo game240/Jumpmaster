@@ -16,7 +16,7 @@ export interface RotationInfo {
 export type RotationStatus =
   | { state: 'loading' }
   | { state: 'live'; matched: boolean; activeMapName?: string }
-  | { state: 'manual'; reason: 'missing_key' | 'error' };
+  | { state: 'manual'; reason: 'missing_key' | 'error' | 'url' };
 
 export interface EvaluatedPoi extends POI {
   isDesired: boolean;

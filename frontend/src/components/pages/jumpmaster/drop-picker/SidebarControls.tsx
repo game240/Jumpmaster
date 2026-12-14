@@ -25,7 +25,7 @@ interface SidebarControlsProps {
   maps: MapConfig[];
   selectedMapKey: string;
   onSelectMap: (mapKey: string) => void;
-  mode: GameMode;
+  mode: GameMode | null;
   onChangeMode: (mode: GameMode) => void;
   rotationInfo: RotationInfo;
   rotationStatus: RotationStatus;
@@ -95,7 +95,8 @@ export function SidebarControls({
   onClearPickedPoi,
 }: SidebarControlsProps) {
   const isLoading = rotationStatus.state === 'loading';
-  const isManual = rotationStatus.state === 'manual';
+  const showModeToggle =
+    rotationStatus.state !== 'manual' || rotationStatus.reason === 'url';
   const rotationBadge = renderRotationBadge(rotationStatus);
 
   return (
@@ -117,7 +118,7 @@ export function SidebarControls({
       <section className="space-y-2.5" aria-label="맵 및 로테이션 설정">
         <div className="flex items-center justify-between gap-2 text-xs min-h-[34px]">
           {renderRotationHeaderLabel(rotationStatus)}
-          {!isManual ? (
+          {showModeToggle ? (
             <div className="flex gap-1 bg-neutral-950 p-1 rounded-lg border border-neutral-800">
               <button
                 type="button"

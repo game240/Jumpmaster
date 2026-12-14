@@ -3,6 +3,11 @@ import { DEFAULT_MAP_KEY, MAPS_DATA, type POI } from '../../../../data/mapsData'
 import { getDistanceToFlightPath, type Point } from '../../../../utils/geometry';
 import { SidebarControls } from './SidebarControls';
 import {
+  buildRouteUrl,
+  resolveRouteFromUrl,
+  type AppRoute,
+} from './mapUrl';
+import {
   loadDesiredPois,
   loadGlideRadius,
   saveDesiredPois,
@@ -25,13 +30,22 @@ interface RotationApiResponse {
 }
 
 export function DropPickerPage() {
-  const [selectedMapKey, setSelectedMapKey] = useState<string>(DEFAULT_MAP_KEY);
-  const [mode, setMode] = useState<GameMode>('ranked');
+  const [route, setRoute] = useState<AppRoute>(() =>
+    resolveRouteFromUrl(window.location)
+  );
+  const [selectedMapKey, setSelectedMapKey] = useState<string>(() =>
+    route.kind === 'map' ? route.mapKey : DEFAULT_MAP_KEY
+  );
   const [rotationInfo, setRotationInfo] = useState<RotationInfo>({});
-  const [rotationStatus, setRotationStatus] = useState<RotationStatus>({
-    state: 'loading',
-  });
+  const [rotationStatus, setRotationStatus] = useState<RotationStatus>(() =>
+    route.kind === 'map'
+      ? { state: 'manual', reason: 'url' }
+      : { state: 'loading' }
+  );
   const [rotationRetryCount, setRotationRetryCount] = useState(0);
+
+  const isRotationRoute = route.kind === 'rotation';
+  const activeMode: GameMode | null = isRotationRoute ? route.mode : null;
 
   const currentMap = MAPS_DATA[selectedMapKey] ?? MAPS_DATA[DEFAULT_MAP_KEY];
 
@@ -56,6 +70,34 @@ export function DropPickerPage() {
   }, [maxGlideRadius]);
 
   useEffect(() => {
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    const expectedUrl = buildRouteUrl(route);
+    if (currentUrl !== expectedUrl) {
+      window.history.replaceState(null, '', expectedUrl);
+    }
+
+    const handlePopState = () => {
+      const nextRoute = resolveRouteFromUrl(window.location);
+      setRoute(nextRoute);
+      if (nextRoute.kind === 'map') {
+        setSelectedMapKey(nextRoute.mapKey);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (route.kind === 'map') {
+      setSelectedMapKey(route.mapKey);
+      setRotationStatus({ state: 'manual', reason: 'url' });
+      return;
+    }
+
+    const targetMode = route.mode;
     let cancelled = false;
     setRotationStatus({ state: 'loading' });
 
@@ -78,7 +120,7 @@ export function DropPickerPage() {
         const rankedMap = data.ranked?.current?.map;
         setRotationInfo({ pubs: pubsMap, ranked: rankedMap });
 
-        const targetName = mode === 'ranked' ? rankedMap : pubsMap;
+        const targetName = targetMode === 'ranked' ? rankedMap : pubsMap;
         const matchedKey = Object.keys(MAPS_DATA).find(
           (k) => MAPS_DATA[k].apiName.toLowerCase() === targetName?.toLowerCase()
         );
@@ -101,7 +143,7 @@ export function DropPickerPage() {
     return () => {
       cancelled = true;
     };
-  }, [mode, rotationRetryCount]);
+  }, [route, rotationRetryCount]);
 
   const evaluatedPois: EvaluatedPoi[] = useMemo(() => {
     return currentMap.pois.map((poi) => {
@@ -174,14 +216,33 @@ export function DropPickerPage() {
     setPickedPoi(null);
   };
 
+  const handleSelectMap = (mapKey: string) => {
+    const nextRoute: AppRoute = { kind: 'map', mapKey };
+    setRoute(nextRoute);
+    setSelectedMapKey(mapKey);
+    const nextUrl = buildRouteUrl(nextRoute);
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  };
+
+  const handleChangeMode = (nextMode: GameMode) => {
+    const nextRoute: AppRoute = { kind: 'rotation', mode: nextMode };
+    setRoute(nextRoute);
+    const nextUrl = buildRouteUrl(nextRoute);
+    if (`${window.location.pathname}${window.location.search}` !== nextUrl) {
+      window.history.pushState(null, '', nextUrl);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col lg:flex-row">
       <SidebarControls
         maps={Object.values(MAPS_DATA)}
         selectedMapKey={currentMap.id}
-        onSelectMap={setSelectedMapKey}
-        mode={mode}
-        onChangeMode={setMode}
+        onSelectMap={handleSelectMap}
+        mode={activeMode}
+        onChangeMode={handleChangeMode}
         rotationInfo={rotationInfo}
         rotationStatus={rotationStatus}
         onRetryRotation={handleRetryRotation}
