@@ -278,7 +278,7 @@ export function SidebarControls({
             <h1 className="flex items-center gap-1.5 lg:gap-2 min-w-0">
               <Crosshair className="w-5 h-5 lg:w-6 lg:h-6 shrink-0 text-red-500" />
               <span className="text-lg lg:text-2xl font-black tracking-tight text-red-500 truncate">
-                Jumpmaster
+                Apex Jumpmaster
               </span>
             </h1>
             <span className="lg:hidden flex items-center">
