@@ -98,7 +98,7 @@ describe('resolveSeoMetadata', () => {
     });
     expect(enSeo.htmlLang).toBe('en');
     expect(enSeo.ogLocale).toBe('en_US');
-    expect(enSeo.title).toBe('Jumpmaster - Apex Legends Tactical Drop Picker');
+    expect(enSeo.title).toBe('Apex Jumpmaster - Apex Legends Tactical Drop Picker');
     expect(enSeo.description).toContain("World's Edge");
     expect(enSeo.canonicalUrl).toBe('https://jumpmaster.example/?map=worlds_edge');
     expect(enSeo.alternates).toEqual([
@@ -117,7 +117,7 @@ describe('resolveSeoMetadata', () => {
     });
     expect(koSeo.htmlLang).toBe('ko');
     expect(koSeo.ogLocale).toBe('ko_KR');
-    expect(koSeo.title).toBe('Jumpmaster - 에이펙스 레전드 강하 포인트 추천');
+    expect(koSeo.title).toBe('Apex Jumpmaster - 에이펙스 레전드 강하 포인트 추천');
     expect(koSeo.description).toContain("세상의 끝 (World's Edge)");
     expect(koSeo.canonicalUrl).toBe(
       'https://jumpmaster.example/ko/?map=worlds_edge'

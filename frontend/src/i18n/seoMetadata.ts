@@ -78,7 +78,7 @@ export function resolveSeoMetadata(params: {
     {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
-      name: 'Jumpmaster',
+      name: 'Apex Jumpmaster',
       alternateName: 'APEX Drop Picker',
       applicationCategory: 'GameApplication',
       operatingSystem: 'Any',
